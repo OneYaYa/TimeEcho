@@ -2,17 +2,32 @@
 
 [简体中文](README.zh-CN.md) | **English**
 
-TIME ECHO is a pixel-art time-loop exploration game. Active development targets Godot 4.6; the older browser version is an unmaintained early draft. Please use the Godot project for testing.
+TIME ECHO is a pixel-art time-loop mystery set in a lakeside town. This branch contains a playable browser edition and the original [Godot 4.6 project](godot/).
 
-## Launch
+![Clockshadow Square, Room Eight, the inn and the harbor at night](docs/time-echo-gameplay.png)
 
-The legacy HTML draft can be served from PowerShell:
+## Launch the web edition
 
-```powershell
+Run the following command at the repository root and open <http://127.0.0.1:8000>.
+
+```shell
 python server.py
 ```
 
-Then open <http://127.0.0.1:8000>. Do not open `index.html` directly because browsers will block its module and JSON requests.
+No build or API key is required. For a static server with local dialogue, run `python -m http.server 8000 --bind 127.0.0.1`. Serve over HTTP so the browser can load the JavaScript modules and JSON. Saves, settings and ending history stay in this browser on the same origin. The optional online dialogue service requires the Python server.
+
+The renderer projects 3D buildings, furniture and mechanisms into low-resolution pixel sprites using a depth buffer and stepped shading. Character sprites, occlusion, lighting, water and the clock hands update during play. The six-district map draws its connections from the existing public roads.
+
+### Map sync and regression checks
+
+The web edition reads the same world and map JSON as Godot. After editing the canonical files in `godot/data`, run `node tools/sync-web.mjs` to refresh the two web copies and regenerate `data/geometry.json` from the art layouts. This command overwrites the three generated files.
+
+```shell
+python tests/test_content.py
+node tests/web-regression.mjs
+```
+
+The web tests use Node 22.7+ and no packages. They check walkable routes, interaction ranges, NPC schedules, gates, five puzzle handlers, both endings, save restoration and loop resets. They use simulated button presses and jump between reachable interaction points. Test frame rate and input on a device separately.
 
 ## Godot 4.6 Version
 
@@ -44,6 +59,8 @@ python godot/tests/validate_project.py
 - `Shift`: sprint
 - `E`: interact with residents, objects, doors, and roads
 - `J`: open the repair log that persists across loops
+- Press `M` to open the town map, `Tab` to cycle through nearby targets, and `Esc` to open settings or dismiss a panel.
+- On touchscreens, drag the left stick and tap the action button. Push the stick to the edge to sprint.
 - During free-form dialogue, game time runs at one-quarter speed
 - In the low-tide cave and hidden darkroom, game time pauses
 
@@ -51,13 +68,13 @@ Each loop runs from Saturday 06:00 to Sunday 06:00 and lasts about 12 real-world
 
 ## Playable Content
 
-- An English title screen and a standalone employer prologue
+- A bilingual title screen and a standalone employer prologue
 - Six scrolling public scenes: Lakeside Inn Yard, Clockshadow Square, Chapel Hill, Silver-Salt Lane, Archive Slope, and Returning-Tide Harbor
 - More than ten interiors and hidden spaces, including the inn, Room Eight, clock service cabin and basement, chapel tower, photography studio, archives, harbor control room, and low-tide cave
 - Three distinct repair puzzles: gear swapping/calibration, a six-hammer escapement, and a three-ring tidal dial
 - A three-step cave-negative development puzzle and four-anchor identity fixing
 - Seven residents with occupational locations, evening routines, movement, portraits, and six-frame walk/sprint animation
-- Optimized transparent WebP scene art with procedural fallbacks for buildings, furniture, props, and boats
+- Orthographic pixel rendering, dynamic light, water, character occlusion and adjustable zoom
 - Original procedural ambience, footsteps, bells, and light pentatonic music for individual scenes
 - A cinematic lake-town panorama for loop resets and both endings
 - A cross-loop journal and retained photographs, while physical objects reset each loop
@@ -65,7 +82,7 @@ Each loop runs from Saturday 06:00 to Sunday 06:00 and lasts about 12 real-world
 
 ## Dialogue and Evidence Boundaries
 
-Free input supports open expression, while fixed actions define verifiable changes. Natural language can only enter the same locally validated state-change path when the relevant action is already available and the model explicitly selects it.
+Free input supports open expression, while fixed actions define verifiable changes. Natural language can only enter the same locally validated state-change path when the relevant action is already available and the player’s words satisfy the local evidence and intent checks.
 
 1. An NPC only receives public facts allowed by their current state.
 2. Mentioning `Ada Rowan`, Room Seven, or the seventh witness early does not unlock that knowledge.
@@ -149,7 +166,8 @@ timeecho/
 ├─ data/maps.json             # Locations, terrain, furniture, and interaction points
 ├─ js/simulation.js           # Loop rules, knowledge/items, NPC actions, endings
 ├─ js/game.js                 # Input, movement, travel, interaction, saves, main loop
-├─ js/renderer.js             # Camera, collision, animation, pixel-scene rendering
+├─ js/renderer.js             # Movement, collision, route planning and interaction
+├─ js/pixel/                 # Mesh rasterizer, props, scenery, characters, map and title
 ├─ js/ui.js                   # Title, journal, dialogue, puzzles, reset/endings
 ├─ js/ai.js                   # Browser-side dialogue and local fallback
 ├─ art/runtime/               # Optimized WebP assets and cinematic panoramas
@@ -159,4 +177,4 @@ timeecho/
 └─ my_script.doc              # Original story script
 ```
 
-`my_script.doc` is the fixed story source and is not modified by the current implementation work. Replacing or adding source art under `art/` can be followed by `python tools/build_runtime_art.py` to regenerate runtime WebP assets.
+`my_script.doc` remains the original story source. The web title and ending use `art/runtime/lake-dawn.webp`. The scene models live in `js/pixel/`.

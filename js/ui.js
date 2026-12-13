@@ -1,3 +1,6 @@
+import {drawMap} from './pixel/map.js';
+import { actor, portrait } from "./pixel/actors.js";
+import { titleScene, icon } from "./pixel/title.js";
 import { escapeHtml, formatTime } from "./utils.js";
 import { describeMissingIdentityAnchors, repairCount, scenePausesTime } from "./simulation.js";
 
@@ -21,12 +24,14 @@ export class GameUI {
     this.lastBannerPlace = null;
     this.bannerTimer = null;
     this.onPrologueDone = null;
+    this.effects=true;
     this.bindStaticUi();
   }
 
   bindStaticUi() {
     $$('[data-close]').forEach((button) => button.addEventListener("click", () => this.closeModal(button.dataset.close)));
     $$(".journal-tab").forEach((button) => button.addEventListener("click", () => {
+      if(button.dataset.tab==='map'&&this.journalState)drawMap(this.content,this.journalState);
       $$(".journal-tab").forEach((item) => item.classList.toggle("active", item === button));
       $$(".journal-pane").forEach((pane) => pane.classList.toggle("active", pane.id === `tab-${button.dataset.tab}`));
     }));
@@ -37,10 +42,12 @@ export class GameUI {
     $("#continue-button").addEventListener("click", actions.continueGame);
     $("#archive-button").addEventListener("click", actions.openArchive);
     $("#journal-button").addEventListener("click", actions.openJournal);
-    $("#sound-button").addEventListener("click", actions.toggleSound);
+    $("#title-audio").addEventListener("click",actions.toggleSound);
+    $("#audio-mode").addEventListener("click",actions.toggleSound);
     $("#save-button").addEventListener("click", actions.save);
     $("#help-button").addEventListener("click", () => this.openModal("help-modal"));
     $("#ending-restart").addEventListener("click", actions.restartAfterEnding);
+    $$("[data-icon]").forEach(el=>el.innerHTML=icon(el.dataset.icon));
     this.bindTitleKeyboard();
   }
 
@@ -49,7 +56,7 @@ export class GameUI {
     let index = 0;
     const refresh = () => menu().forEach((button, buttonIndex) => button.classList.toggle("selected", buttonIndex === index));
     document.addEventListener("keydown", (event) => {
-      if ($("#title-screen").classList.contains("hidden")) return;
+      if ($("#title-screen").classList.contains("hidden")|| this.hasBlockingModal()) return;
       const buttons = menu();
       if (!buttons.length) return;
       if (["ArrowDown", "s", "S"].includes(event.key)) {
@@ -65,6 +72,10 @@ export class GameUI {
         buttons[index]?.click();
       }
     });
+    $$(".title-actions .menu-button").forEach(b=>b.addEventListener("pointerenter",()=>{
+      if(menu().includes(b)){index=menu().indexOf(b);refresh();}
+    }));
+    this.resetSelection=()=>{index=0;refresh();};
     refresh();
   }
 
@@ -72,6 +83,7 @@ export class GameUI {
     $("#loading-screen").classList.add("hidden");
     $("#title-screen").classList.remove("hidden");
     $("#continue-button").classList.toggle("hidden", !hasSave);
+    this.resetSelection();
     this.startTitleScene();
   }
 
@@ -79,10 +91,13 @@ export class GameUI {
     $("#game-shell").classList.add("hidden");
     $("#title-screen").classList.remove("hidden");
     $("#continue-button").classList.toggle("hidden", !hasSave);
+    this.resetSelection();
     this.startTitleScene();
   }
 
   showGame() {
+    this.lastBannerPlace=null;
+    this.setInteraction(null);
     $("#title-screen").classList.add("hidden");
     $("#game-shell").classList.remove("hidden");
     if (this.titleAnimation) cancelAnimationFrame(this.titleAnimation);
@@ -91,69 +106,12 @@ export class GameUI {
   }
 
   startTitleScene() {
-    if (this.titleAnimation) return;
-    const canvas = $("#title-canvas");
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    const draw = (now) => {
-      const t = now / 1000;
-      ctx.fillStyle = "#081315";
-      ctx.fillRect(0, 0, 480, 270);
-      // Tall sky with a faint wrong dawn far below the horizon.
-      for (let y = 0; y < 174; y += 6) {
-        const amount = y / 174;
-        ctx.fillStyle = `rgb(${9 + amount * 13},${20 + amount * 19},${22 + amount * 21})`;
-        ctx.fillRect(0, y, 480, 6);
-      }
-      for (let star = 0; star < 42; star += 1) {
-        const x = (star * 89 + 31) % 480;
-        const y = (star * 47 + 17) % 148;
-        const blink = Math.sin(t * 1.2 + star * 2.3) > .72;
-        ctx.fillStyle = blink ? "#b9c8b8" : "#586e6b";
-        ctx.fillRect(x, y, blink ? 2 : 1, blink ? 2 : 1);
-      }
-      // Dark hills and an original lakeside silhouette.
-      ctx.fillStyle = "#122529";
-      ctx.beginPath(); ctx.moveTo(0, 168); ctx.lineTo(58, 128); ctx.lineTo(108, 159); ctx.lineTo(174, 112); ctx.lineTo(230, 164); ctx.lineTo(292, 132); ctx.lineTo(350, 166); ctx.lineTo(422, 118); ctx.lineTo(480, 151); ctx.lineTo(480, 205); ctx.lineTo(0, 205); ctx.fill();
-      ctx.fillStyle = "#0d1d20";
-      ctx.fillRect(0, 184, 480, 33);
-      // Clock tower, inn, chapel and lighthouse read as handmade landmarks rather than generic blocks.
-      const building = (x, y, w, h, roof) => {
-        ctx.fillStyle = "#162427"; ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + w / 2, y - 15); ctx.lineTo(x + w + 3, y); ctx.fill();
-        ctx.fillStyle = "#c69a52"; ctx.fillRect(x + 6, y + h - 15, 3, 4); ctx.fillRect(x + w - 9, y + h - 15, 3, 4);
-      };
-      building(318, 148, 64, 37, "#263237");
-      building(392, 158, 41, 27, "#432f30");
-      building(248, 158, 47, 27, "#30323c");
-      ctx.fillStyle = "#172629"; ctx.fillRect(344, 102, 13, 63); ctx.fillRect(337, 122, 27, 45);
-      ctx.fillStyle = "#82533b"; ctx.beginPath(); ctx.moveTo(334, 122); ctx.lineTo(350, 91); ctx.lineTo(367, 122); ctx.fill();
-      ctx.fillStyle = "#d2ae64"; ctx.fillRect(347, 113, 7, 7); ctx.fillStyle = "#303536"; ctx.fillRect(349, 114, 2, 5);
-      ctx.fillStyle = "#a9aa90"; ctx.fillRect(448, 116, 10, 70); ctx.fillStyle = "#783f36"; ctx.fillRect(445, 110, 16, 9);
-      const beam = 18 + Math.sin(t * .32) * 10;
-      ctx.fillStyle = "rgba(208,205,150,.08)"; ctx.beginPath(); ctx.moveTo(450, 119); ctx.lineTo(300 - beam, 155); ctx.lineTo(300 + beam, 166); ctx.fill();
-      // Lake reflections and the thin white line that does not belong to the lighthouse.
-      ctx.fillStyle = "#17383e"; ctx.fillRect(0, 200, 480, 70);
-      for (let y = 204; y < 270; y += 6) {
-        for (let x = (y % 12); x < 480; x += 31) {
-          const wave = Math.sin(t * 1.3 + x * .06 + y) * 6;
-          ctx.fillStyle = y < 224 ? "#285057" : "#1b4147";
-          ctx.fillRect(x + wave, y, 14 + (x % 13), 2);
-        }
-      }
-      const white = 0.18 + (Math.sin(t * .7) + 1) * .08;
-      ctx.fillStyle = `rgba(217,230,215,${white})`;
-      ctx.fillRect(278, 216, 160, 1);
-      ctx.fillRect(320, 219, 95, 1);
-      // A small ferry tied up but not moving.
-      ctx.fillStyle = "#101c1e"; ctx.fillRect(410, 226, 38, 7); ctx.fillRect(419, 218, 18, 8); ctx.fillStyle = "#8d5a3e"; ctx.fillRect(414, 225, 31, 2);
-      this.titleAnimation = requestAnimationFrame(draw);
-    };
-    this.titleAnimation = requestAnimationFrame(draw);
+    if (!this.titleAnimation) titleScene(this);
   }
 
   openPrologue(onDone) {
     this.onPrologueDone = onDone;
+    portrait($("#employer"),{id:"mara",appearance:{body:"#627493",hair:"#6d4147",trim:"#ebb56f",skin:"#ffc488",hairStyle:"bun",accessory:"glasses"}});
     this.openModal("prologue-modal");
     const text = $("#prologue-text");
     const actions = $("#prologue-actions");
@@ -212,17 +170,15 @@ export class GameUI {
   }
 
   update(state) {
-    $("#day-label").textContent = state.dayLabel;
+    $("#day-label").textContent = state.dayLabel === "SATURDAY" ? "星期六" : "星期日";
+    $(".sun").classList.toggle("moon",state.minute>=1110 || state.minute<355);
     $("#time-label").textContent = formatTime(state.minute);
     $("#loop-label").textContent = `LOOP ${String(state.loopCount + 1).padStart(2, "0")}`;
     const scene = this.content.regions.concat(this.content.places).find((item) => item.id === state.placeId) || this.content.regions[0];
     $("#location-label").textContent = scene?.name || "湖镇";
-    $("#location-kicker").textContent = scene?.kind === "interior" ? "INTERIOR" : "LAKESIDE TOWN";
+
     $("#pause-ribbon").classList.toggle("hidden", !scenePausesTime(state));
-    this.renderRepairs(state);
-    this.renderEvidence(state);
-    this.renderPeople(state);
-    this.renderNextClue(state);
+    if ($("#journal-modal").classList.contains("hidden")) return;
     const progress = Math.max(0, Math.min(100, state.loopElapsed / 1440 * 100));
     $("#time-thread-fill").style.width = `${progress}%`;
   }
@@ -248,18 +204,19 @@ export class GameUI {
     const visible = this.content.npcs.filter((npc) => npc.id !== 'ada' || state.knowledge.ada_identity);
     $('#people-list').innerHTML = visible.map((npc) => {
       const place = this.content.places.concat(this.content.regions).find((item) => item.id === npc.placeId)?.name || '湖镇';
-      return `<div class='person-card'><img src='./art/runtime/spr_${npc.id}.webp' alt='' loading='lazy'><div><strong>${escapeHtml(npc.name)}</strong><span>${escapeHtml(npc.role)}<br>通常工作地点：${escapeHtml(place)}</span></div></div>`;
+      return `<div class='person-card'><canvas data-profile='${npc.id}' width='40' height='42'></canvas><div><strong>${escapeHtml(npc.name)}</strong><span>${escapeHtml(npc.role)}<br>通常工作地点：${escapeHtml(place)}</span></div></div>`;
     }).join('');
+    $$("[data-profile]").forEach(c=>c.getContext('2d').drawImage(actor(visible.find(n=>n.id===c.dataset.profile)),0,0));
   }
 
   renderNextClue(state) {
-    let clue = "先读床边的三份维修委托，再去楼下见旅店主人。";
-    if (state.flags.repair_orders_read && repairCount(state) < 3) clue = `已有 ${repairCount(state)}/3 座钟恢复。每次修复都会让一份被封住的现场记录重新可读。`;
+    let clue = "先读书桌上的三份维修委托，再去楼下见旅店主人。";
+    if ((state.flags.repair_orders_read || repairCount(state)>0) && repairCount(state) < 3) clue = `已有 ${repairCount(state)}/3 座钟恢复。每次修复都会让一份被封住的现场记录重新可读。`;
     if (repairCount(state) === 3 && !state.evidence.brake_interface) clue = "三座钟同时运转后，主钟舱通往地下的门已经解锁。先看清机器要求谁做什么。";
     if (state.evidence.brake_interface && !state.photos.unfinished_portrait) clue = "地下协议解释了表层终止法。真正缺少的是第七张肖像；最低潮在 SUNDAY 02:00–03:00。";
     if (state.photos.unfinished_portrait && !state.knowledge.ada_identity) clue = "一张脸还不是身份。把残缺肖像与两个独立地点的 A.R. 记录交给档案员。";
     if (state.knowledge.ada_identity && !state.flags.hidden_darkroom_open) clue = "暗房需要三把“锁”：升起西侧配重、照亮银盐门、拿到属于七号房的钥匙。";
-    if (state.flags.hidden_darkroom_open && !state.photos.fixed_portrait) clue = "第二暗房的时间不会前进。先与艾达本人逐一核验姓名、住处、职责和面孔，再到定影台固定肖像。";
+    if (state.flags.hidden_darkroom_open && state.knowledge.ada_identity && !state.photos.fixed_portrait) clue = "第二暗房的时间不会前进。先与艾达本人逐一核验姓名、住处、职责和面孔，再到定影台固定肖像。";
     if (state.photos.fixed_portrait && !state.flags.slot_seven_filled) clue = "定影肖像的尺寸与主钟地下室第七见证位完全一致。";
     if (state.flags.slot_seven_filled) clue = "红色删除杆已经失去作用。白色旋钮允许七名见证人一起进入星期日。";
     $("#next-clue").textContent = clue;
@@ -282,6 +239,7 @@ export class GameUI {
       return;
     }
     $("#interaction-text").textContent = target.label;
+    $("#cycle-target").classList.toggle("hidden", !(target.count>1));
     hint.classList.remove("hidden");
   }
 
@@ -295,15 +253,16 @@ export class GameUI {
   }
 
   openConversation(npc, state, actions, handlers) {
-    $("#conversation-name").textContent = npc.name;
-    $("#conversation-role").textContent = npc.role;
-    $("#conversation-state").textContent = npc.concern;
+    const unknown=npc.id==='ada' && !state.flags.ada_name_anchored;
+    this.updateConversationHeader(npc,state);
+    $("#conversation-state").textContent=scenePausesTime(state)?"时间静止":"交谈时，时间以四分之一速度流逝。";
     this.drawNpcPortrait($("#conversation-portrait"), npc);
-    $("#conversation-history").innerHTML = `<div class="message"><small>${escapeHtml(npc.displayName)}</small>${escapeHtml(this.greetingFor(npc.id, state))}</div>`;
+    $("#conversation-history").innerHTML = `<div class="message"><small>${escapeHtml(unknown?"？":npc.displayName)}</small>${escapeHtml(this.greetingFor(npc.id, state))}</div>`;
     this.renderConversationActions(actions, handlers.onAction);
     $("#conversation-provider").textContent = "固定选项改变可验证状态；自由对话不会绕过证据锁。";
     const form = $("#conversation-form");
     const input = $("#conversation-input");
+    input.value="";
     form.onsubmit = (event) => {
       event.preventDefault();
       const message = input.value.trim();
@@ -316,74 +275,13 @@ export class GameUI {
     setTimeout(() => input.focus(), 50);
   }
 
-  drawNpcPortrait(canvas, npc) {
-    {
-      const portraitCtx = canvas.getContext('2d');
-      this.portraitAssets ||= new Map();
-      let portrait = this.portraitAssets.get(npc.id);
-      if (!portrait) {
-        portrait = new Image();
-        portrait.decoding = 'async';
-        portrait.onload = () => this.drawNpcPortrait(canvas, npc);
-        portrait.src = `./art/runtime/spr_${npc.id}.webp`;
-        this.portraitAssets.set(npc.id, portrait);
-      }
-      if (portrait.complete && portrait.naturalWidth) {
-        portraitCtx.imageSmoothingEnabled = false;
-        portraitCtx.clearRect(0, 0, canvas.width, canvas.height);
-        portraitCtx.fillStyle = '#263f42';
-        portraitCtx.fillRect(0, 0, canvas.width, canvas.height);
-        const scale = Math.min((canvas.width - 5) / portrait.naturalWidth, (canvas.height - 3) / portrait.naturalHeight);
-        const width = portrait.naturalWidth * scale;
-        const height = portrait.naturalHeight * scale;
-        portraitCtx.drawImage(portrait, Math.round((canvas.width - width) / 2), Math.round(canvas.height - height), Math.round(width), Math.round(height));
-        return;
-      }
-    }
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    const appearance = npc.appearance || {};
-    const skin = appearance.skin || "#dfaa7f";
-    const hair = appearance.hair || "#4d3834";
-    const body = appearance.body || "#526a69";
-    const trim = appearance.trim || "#d5ad63";
-    const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
-    ctx.clearRect(0, 0, 58, 66);
-    rect(0, 0, 58, 66, "#31494b");
-    rect(3, 3, 52, 60, "#496164");
-    // Back hair, shoulders and a high-contrast collar give every portrait a
-    // readable silhouette at 58×66 without importing character-sheet assets.
-    if (["long", "bob", "braid"].includes(appearance.hairStyle)) rect(14, 18, 30, 36, hair);
-    rect(8, 48, 42, 15, "#302d31");
-    rect(11, 45, 36, 18, body);
-    rect(13, 47, 32, 4, trim);
-    rect(25, 40, 8, 11, skin);
-    rect(15, 13, 28, 28, "#382f31");
-    rect(17, 15, 24, 27, skin);
-    rect(14, 22, 5, 13, skin);
-    rect(40, 22, 5, 13, skin);
-    // Each hairstyle is drawn as a small deliberate shape, not a recolored cap.
-    if (appearance.hairStyle === "bun") {
-      rect(14, 10, 30, 11, hair); rect(11, 14, 8, 19, hair); rect(39, 14, 7, 15, hair); rect(35, 5, 11, 11, hair); rect(38, 7, 5, 4, trim);
-    } else if (appearance.hairStyle === "long") {
-      rect(13, 9, 32, 13, hair); rect(12, 15, 8, 34, hair); rect(39, 15, 8, 34, hair); rect(18, 12, 12, 4, trim);
-    } else if (appearance.hairStyle === "braid") {
-      rect(13, 10, 32, 12, hair); rect(12, 16, 8, 19, hair); rect(39, 16, 7, 14, hair); rect(42, 29, 6, 8, hair); rect(43, 37, 5, 8, hair); rect(44, 45, 4, 5, trim);
-    } else if (appearance.hairStyle === "bob") {
-      rect(13, 10, 32, 12, hair); rect(12, 15, 8, 26, hair); rect(39, 15, 8, 26, hair); rect(19, 12, 11, 4, trim);
-    } else {
-      rect(13, 10, 32, 12, hair); rect(12, 16, 8, 18, hair); rect(38, 13, 8, 16, hair); rect(18, 12, 10, 4, trim);
-    }
-    rect(21, 26, 4, 4, "#3b3436"); rect(34, 26, 4, 4, "#3b3436");
-    rect(23, 27, 2, 2, "#d8e1cd"); rect(34, 27, 2, 2, "#d8e1cd");
-    rect(28, 31, 3, 3, "#b77e61"); rect(25, 36, 9, 2, "#8a574f");
-    if (appearance.accessory === "glasses") {
-      rect(18, 24, 10, 8, "#403e3e"); rect(31, 24, 10, 8, "#403e3e"); rect(28, 27, 3, 2, "#403e3e");
-      rect(20, 26, 6, 4, "#78979a"); rect(33, 26, 6, 4, "#78979a");
-    }
-    if (appearance.accessory === "kerchief" || appearance.accessory === "headband") rect(14, 15, 30, 4, trim);
-    rect(4, 4, 16, 2, "rgba(235,223,183,.28)");
+  updateConversationHeader(npc,state){
+    const concealed=npc.id==='ada';
+    $("#conversation-name").textContent = concealed&&!state.flags.ada_name_anchored ? '暗房中的身影' : npc.name;
+    $("#conversation-role").textContent = concealed&&!state.flags.ada_duty_anchored ? '第二暗房' : npc.role;
   }
+
+  drawNpcPortrait(canvas,npc){portrait(canvas,npc);}
 
   greetingFor(id, state) {
     if (id === 'ada') {
@@ -436,24 +334,39 @@ export class GameUI {
     const feedback = $("#puzzle-feedback");
     board.innerHTML = "";
     feedback.textContent = "";
+    const generation=this.puzzleGeneration=(this.puzzleGeneration||0)+1;
+    let solved=false;
     const complete = () => {
+      if(solved || generation!==this.puzzleGeneration || $("#puzzle-modal").classList.contains("hidden")) return;
+      solved=true;
       feedback.textContent = "机构发出一声干净的咬合声。";
       onComplete?.();
-      setTimeout(() => this.closeModal("puzzle-modal"), 650);
+      setTimeout(() => { if(this.puzzleGeneration===generation)this.closeModal("puzzle-modal"); }, 650);
     };
     if (type === "master") {
       $("#puzzle-kicker").textContent = "MASTER CLOCK / GEAR TRAIN";
       title.textContent = "让三道红线一起朝上";
-      instruction.textContent = "拖动齿轮交换槽位；点击一个槽选中它，再按 Q / E 旋转。齿轮尺寸和校准线必须同时正确。";
+      instruction.textContent = "拖动或选中齿轮后交换槽位，用 Q / E 或下方按钮旋转。齿轮需匹配槽径，红色刻线全部朝上。";
       const gears = ["small", "large", "medium"];
       const rotations = [1, 2, 3];
       let selected = 0;
       let dragging = null;
       const labels = { small: "小", medium: "中", large: "大" };
       const render = () => {
-        board.innerHTML = `<div class="gear-grid">${gears.map((gear, index) => `<div class="gear-slot ${selected === index ? "selected" : ""}" data-index="${index}"><div class="gear" draggable="true" style="transform:rotate(${rotations[index] * 90}deg)" data-index="${index}">↑</div><small>${index + 1} 号槽 · ${labels[gear]}齿轮</small></div>`).join("")}</div><button class="puzzle-submit" id="test-master">试运行</button>`;
+        board.innerHTML = `<div class="gear-grid">${gears.map((gear, index) => `<div class="gear-slot ${selected === index ? "selected" : ""}" data-index="${index}"><div class="gear ${gear}" draggable="true" style="transform:rotate(${rotations[index] * 90}deg)" data-index="${index}"><i></i></div><small>${["中","大","小"][index]}号槽 · ${labels[gear]}齿轮</small></div>`).join("")}</div><div class="gear-tools"><button id="ccw">左转 Q</button><button id="swap">交换槽位</button><button id="cw">右转 E</button></div><button class="puzzle-submit" id="test-master">试运行</button>`;
+        $("#ccw").onclick=()=>{rotations[selected]=(rotations[selected]+3)%4;render();};
+        $("#cw").onclick=()=>{rotations[selected]=(rotations[selected]+1)%4;render();};
+        $("#swap").onclick=()=>{dragging=selected;feedback.textContent="选择另一个槽位完成交换。";};
         $$(".gear-slot").forEach((slot) => {
-          slot.addEventListener("click", () => { selected = Number(slot.dataset.index); render(); });
+          slot.addEventListener("click", () => {
+            const other=Number(slot.dataset.index);
+            if(dragging!==null){
+              [gears[dragging],gears[other]]=[gears[other],gears[dragging]];
+              [rotations[dragging],rotations[other]]=[rotations[other],rotations[dragging]];
+              dragging=null; feedback.textContent="";
+            }
+            selected=other;render();
+          });
           slot.addEventListener("dragover", (event) => event.preventDefault());
           slot.addEventListener("drop", () => {
             const target = Number(slot.dataset.index);
@@ -539,13 +452,21 @@ export class GameUI {
     this.openModal("puzzle-modal");
   }
 
-  renderJournal(state) {
+  renderJournal(state,tab="orders") {
+    this.journalState=state;
     $("#journal-full").innerHTML = [...state.journal].reverse().map((entry) => `<article class="journal-entry"><time>${escapeHtml(entry.stamp)}<br>LOOP ${String(entry.loop).padStart(2, "0")}</time><p>${escapeHtml(entry.text)}</p></article>`).join("") || "还没有留下记录。";
     this.openModal("journal-modal");
+    this.renderRepairs(state);
+    this.renderEvidence(state);
+    this.renderPeople(state);
+    this.renderNextClue(state);
+    this.update(state);
+    $('[data-tab="'+tab+'"]').click();
   }
 
   renderArchive(savedState) {
-    const endings = JSON.parse(localStorage.getItem("time-echo-endings") || "[]");
+    let endings=[];
+    try { endings=JSON.parse(localStorage.getItem("time-echo-endings") || "[]"); } catch {}
     const loops = Number(savedState?.loopCount || 0) + (savedState ? 1 : 0);
     $("#archive-content").innerHTML = `<article class="journal-entry"><time>LOOPS</time><p>已经进入 ${loops} 个星期六清晨。</p></article>${endings.length ? endings.map((ending) => `<article class="journal-entry"><time>${escapeHtml(ending.stamp)}</time><p>${ending.id === "true" ? "七人继续：正确的星期日" : "六人终止：失去第七人的星期日"}</p></article>`).join("") : '<article class="journal-entry"><time>ENDING</time><p>还没有任何星期日被完整见证。</p></article>'}`;
     this.openModal("archive-modal");
@@ -557,6 +478,7 @@ export class GameUI {
     const ctx = canvas.getContext("2d");
     layer.classList.remove("hidden");
     layer.classList.add("flash");
+    $(".reset-copy small").textContent=loopCount>0?"按 Enter 跳过":"";
     $("#reset-line-a").textContent = "THE BELL ATTEMPTS A SEVENTH STRIKE";
     $("#reset-line-b").textContent = "SATURDAY · 06:00";
     const start = performance.now();

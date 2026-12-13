@@ -1,0 +1,1826 @@
+{
+ "town": {
+  "range": 54,
+  "walls": {
+   "clock_left": [
+    500,
+    286,
+    58,
+    40
+   ],
+   "clock_right": [
+    594,
+    286,
+    58,
+    40
+   ],
+   "bakery": [
+    102,
+    251,
+    156,
+    35
+   ],
+   "bindery": [
+    906,
+    252,
+    156,
+    34
+   ],
+   "pond_core": [
+    66,
+    516,
+    150,
+    90
+   ],
+   "tree_nw": [
+    68,
+    135,
+    18,
+    18
+   ],
+   "tree_ne": [
+    1081,
+    153,
+    18,
+    18
+   ],
+   "tree_sw": [
+    291,
+    684,
+    18,
+    18
+   ],
+   "notice": [
+    850,
+    558,
+    28,
+    16
+   ]
+  },
+  "targets": {
+   "square_clock_face": [
+    554,
+    102,
+    44,
+    58
+   ],
+   "square_signpost": [
+    842,
+    528,
+    44,
+    50
+   ],
+   "white_line_view": [
+    1050,
+    416,
+    44,
+    36
+   ],
+   "square_to_inn": [
+    532,
+    724,
+    88,
+    40
+   ],
+   "square_to_chapel": [
+    532,
+    0,
+    88,
+    42
+   ],
+   "square_to_photo": [
+    0,
+    354,
+    45,
+    74
+   ],
+   "square_to_harbor": [
+    1107,
+    350,
+    45,
+    74
+   ],
+   "square_to_cabin": [
+    560,
+    284,
+    32,
+    44
+   ]
+  }
+ },
+ "inn-yard": {
+  "range": 54,
+  "walls": {
+   "inn_left": [
+    464,
+    292,
+    94,
+    34
+   ],
+   "inn_right": [
+    594,
+    292,
+    94,
+    34
+   ],
+   "shed": [
+    884,
+    238,
+    118,
+    28
+   ],
+   "inn_pond": [
+    68,
+    464,
+    174,
+    118
+   ],
+   "service_stack": [
+    878,
+    350,
+    48,
+    24
+   ],
+   "service_barrels": [
+    998,
+    315,
+    71,
+    28
+   ],
+   "inn_tree": [
+    136,
+    217,
+    18,
+    18
+   ]
+  },
+  "targets": {
+   "inn_roof_glint": [
+    624,
+    134,
+    42,
+    36
+   ],
+   "innyard_to_square": [
+    536,
+    0,
+    80,
+    42
+   ],
+   "enter_inn": [
+    560,
+    290,
+    32,
+    46
+   ]
+  }
+ },
+ "chapel-hill": {
+  "range": 54,
+  "walls": {
+   "chapel_left": [
+    490,
+    308,
+    54,
+    34
+   ],
+   "chapel_right": [
+    574,
+    308,
+    52,
+    34
+   ],
+   "chapel_tree_l": [
+    155,
+    272,
+    18,
+    18
+   ],
+   "chapel_tree_r": [
+    969,
+    333,
+    18,
+    18
+   ],
+   "chapel_cart": [
+    249,
+    397,
+    70,
+    21
+   ]
+  },
+  "targets": {
+   "chapel_weather_vane": [
+    544,
+    132,
+    30,
+    32
+   ],
+   "chapel_to_square": [
+    518,
+    704,
+    84,
+    40
+   ],
+   "enter_chapel": [
+    544,
+    306,
+    30,
+    48
+   ]
+  }
+ },
+ "photo-lane": {
+  "range": 54,
+  "walls": {
+   "studio_left": [
+    223,
+    307,
+    82,
+    33
+   ],
+   "studio_right": [
+    335,
+    307,
+    82,
+    33
+   ],
+   "frame_shop": [
+    706,
+    303,
+    168,
+    32
+   ],
+   "photo_tree": [
+    1069,
+    219,
+    18,
+    18
+   ],
+   "photo_crates": [
+    868,
+    419,
+    82,
+    23
+   ]
+  },
+  "targets": {
+   "photo_lane_signpost": [
+    997,
+    418,
+    44,
+    40
+   ],
+   "photo_to_square": [
+    1108,
+    358,
+    44,
+    72
+   ],
+   "photo_to_archive": [
+    0,
+    358,
+    44,
+    72
+   ],
+   "enter_studio": [
+    305,
+    303,
+    30,
+    42
+   ]
+  }
+ },
+ "archive-lane": {
+  "range": 54,
+  "walls": {
+   "archive_left": [
+    404,
+    296,
+    80,
+    34
+   ],
+   "archive_right": [
+    516,
+    296,
+    80,
+    34
+   ],
+   "archive_freight": [
+    675,
+    411,
+    137,
+    41
+   ],
+   "archive_pond": [
+    826,
+    529,
+    98,
+    64
+   ],
+   "archive_bush": [
+    158,
+    371,
+    18,
+    18
+   ]
+  },
+  "targets": {
+   "weathered_index_stone": [
+    252,
+    374,
+    44,
+    34
+   ],
+   "archive_to_photo": [
+    1056,
+    354,
+    44,
+    72
+   ],
+   "enter_archive": [
+    486,
+    296,
+    30,
+    44
+   ]
+  }
+ },
+ "harbor": {
+  "range": 56,
+  "walls": {
+   "harbor_control_left": [
+    212,
+    278,
+    64,
+    30
+   ],
+   "harbor_control_right": [
+    308,
+    278,
+    64,
+    30
+   ],
+   "lighthouse": [
+    1062,
+    274,
+    62,
+    22
+   ],
+   "water_top": [
+    678,
+    0,
+    345,
+    340
+   ],
+   "water_top_right": [
+    1160,
+    0,
+    120,
+    430
+   ],
+   "water_mid_upper": [
+    680,
+    300,
+    330,
+    56
+   ],
+   "water_mid_lower": [
+    690,
+    448,
+    300,
+    34
+   ],
+   "water_bottom": [
+    680,
+    550,
+    430,
+    218
+   ],
+   "water_far_bottom": [
+    1218,
+    620,
+    62,
+    148
+   ],
+   "harbor_freight": [
+    122,
+    430,
+    238,
+    30
+   ],
+   "harbor_fishery": [
+    394,
+    434,
+    116,
+    28
+   ]
+  },
+  "targets": {
+   "harbor_skiff": [
+    770,
+    560,
+    104,
+    82
+   ],
+   "moored_ferry": [
+    1010,
+    330,
+    150,
+    100
+   ],
+   "spare_lens_pickup": [
+    464,
+    294,
+    34,
+    30
+   ],
+   "dock_post_low": [
+    622,
+    386,
+    24,
+    40
+   ],
+   "dock_post_mid": [
+    748,
+    386,
+    24,
+    40
+   ],
+   "dock_post_high": [
+    884,
+    392,
+    24,
+    40
+   ],
+   "tide_clock": [
+    480,
+    272,
+    64,
+    52
+   ],
+   "harbor_to_square": [
+    0,
+    348,
+    44,
+    72
+   ],
+   "enter_harbor_control": [
+    276,
+    270,
+    32,
+    42
+   ],
+   "enter_low_tide_cave": [
+    1164,
+    510,
+    60,
+    68
+   ]
+  }
+ },
+ "player-room": {
+  "room": [
+   120,
+   60,
+   528,
+   388
+  ],
+  "range": 58,
+  "walls": {
+   "player_room_top": [
+    120,
+    60,
+    528,
+    58
+   ],
+   "player_room_left": [
+    120,
+    118,
+    18,
+    330
+   ],
+   "player_room_right": [
+    630,
+    118,
+    18,
+    330
+   ],
+   "player_room_bottom_left": [
+    120,
+    430,
+    236,
+    18
+   ],
+   "player_room_bottom_right": [
+    412,
+    430,
+    236,
+    18
+   ],
+   "player_room_left_alcove_return": [
+    306,
+    118,
+    18,
+    92
+   ],
+   "player_room_right_alcove_return": [
+    456,
+    118,
+    18,
+    74
+   ],
+   "player_room_bed": [
+    164,
+    290,
+    82,
+    28
+   ],
+   "player_room_wardrobe": [
+    132,
+    210,
+    56,
+    28
+   ],
+   "player_room_nightstand": [
+    254,
+    278,
+    48,
+    20
+   ],
+   "player_room_fireplace": [
+    356,
+    184,
+    72,
+    34
+   ],
+   "player_room_storage_wall": [
+    502,
+    178,
+    128,
+    30
+   ],
+   "player_room_journal_desk": [
+    476,
+    286,
+    108,
+    30
+   ],
+   "player_room_record_chest": [
+    578,
+    338,
+    56,
+    22
+   ]
+  },
+  "targets": {
+   "repair_orders": [
+    486,
+    258,
+    58,
+    32
+   ],
+   "player_journal": [
+    542,
+    258,
+    42,
+    32
+   ],
+   "player_bed": [
+    158,
+    258,
+    94,
+    76
+   ],
+   "player_memory_board": [
+    484,
+    138,
+    108,
+    70
+   ],
+   "room8_to_hall": [
+    356,
+    402,
+    56,
+    46
+   ]
+  }
+ },
+ "inn-lobby": {
+  "room": [
+   90,
+   64,
+   672,
+   432
+  ],
+  "range": 52,
+  "walls": {
+   "lobby_top": [
+    90,
+    64,
+    672,
+    58
+   ],
+   "lobby_left": [
+    90,
+    122,
+    32,
+    374
+   ],
+   "lobby_right": [
+    730,
+    122,
+    32,
+    374
+   ],
+   "lobby_bottom_l": [
+    90,
+    476,
+    310,
+    20
+   ],
+   "lobby_bottom_r": [
+    450,
+    476,
+    312,
+    20
+   ],
+   "lobby_counter": [
+    486,
+    218,
+    88,
+    34
+   ],
+   "lobby_fireplace": [
+    160,
+    168,
+    60,
+    30
+   ],
+   "lobby_table": [
+    348,
+    320,
+    64,
+    26
+   ],
+   "lobby_shelf": [
+    670,
+    182,
+    40,
+    32
+   ],
+   "lobby_freight": [
+    646,
+    258,
+    80,
+    28
+   ],
+   "lobby_stairs_left": [
+    668,
+    320,
+    9,
+    110
+   ],
+   "lobby_stairs_right": [
+    719,
+    320,
+    9,
+    110
+   ]
+  },
+  "targets": {
+   "inn_ledger": [
+    500,
+    190,
+    44,
+    30
+   ],
+   "installation_wrench_pickup": [
+    556,
+    194,
+    36,
+    28
+   ],
+   "unnumbered_key_rack": [
+    494,
+    134,
+    72,
+    40
+   ],
+   "lobby_to_yard": [
+    392,
+    442,
+    56,
+    44
+   ],
+   "lobby_to_upstairs": [
+    662,
+    318,
+    64,
+    112
+   ]
+  }
+ },
+ "inn-upstairs": {
+  "room": [
+   28,
+   48,
+   904,
+   362
+  ],
+  "range": 54,
+  "walls": {
+   "hall_top": [
+    28,
+    48,
+    904,
+    76
+   ],
+   "hall_left": [
+    28,
+    124,
+    16,
+    286
+   ],
+   "hall_right": [
+    916,
+    124,
+    16,
+    286
+   ],
+   "hall_bottom": [
+    28,
+    394,
+    904,
+    16
+   ],
+   "hall_bench": [
+    421,
+    278,
+    68,
+    26
+   ],
+   "hall_table": [
+    553,
+    268,
+    44,
+    18
+   ],
+   "hall_stairs": [
+    52,
+    296,
+    40,
+    84
+   ]
+  },
+  "targets": {
+   "room1_door": [
+    138,
+    150,
+    32,
+    58
+   ],
+   "room2_door": [
+    254,
+    150,
+    32,
+    58
+   ],
+   "room3_door": [
+    370,
+    150,
+    32,
+    58
+   ],
+   "room4_door": [
+    486,
+    150,
+    32,
+    58
+   ],
+   "room5_door": [
+    602,
+    150,
+    32,
+    58
+   ],
+   "room6_door": [
+    718,
+    150,
+    32,
+    58
+   ],
+   "room7_gap": [
+    776,
+    126,
+    30,
+    38
+   ],
+   "hall_to_lobby": [
+    44,
+    292,
+    56,
+    90
+   ],
+   "hall_to_room8": [
+    824,
+    172,
+    38,
+    70
+   ]
+  }
+ },
+ "clock-cabin": {
+  "room": [
+   58,
+   46,
+   652,
+   418
+  ],
+  "range": 54,
+  "walls": {
+   "cabin_top": [
+    58,
+    46,
+    652,
+    60
+   ],
+   "cabin_left": [
+    58,
+    106,
+    18,
+    358
+   ],
+   "cabin_right": [
+    692,
+    106,
+    18,
+    358
+   ],
+   "cabin_bottom_l": [
+    58,
+    448,
+    300,
+    16
+   ],
+   "cabin_bottom_r": [
+    410,
+    448,
+    300,
+    16
+   ],
+   "cabin_mechanism": [
+    303,
+    190,
+    164,
+    34
+   ],
+   "cabin_desk": [
+    121,
+    237,
+    74,
+    33
+   ],
+   "cabin_console": [
+    513,
+    216,
+    76,
+    29
+   ],
+   "cabin_material": [
+    553,
+    330,
+    116,
+    24
+   ],
+   "cabin_stairs": [
+    653,
+    340,
+    34,
+    74
+   ]
+  },
+  "targets": {
+   "master_clock_mechanism": [
+    306,
+    166,
+    160,
+    64
+   ],
+   "master_console": [
+    516,
+    188,
+    72,
+    60
+   ],
+   "silver_tuning_fork_pickup": [
+    212,
+    252,
+    34,
+    30
+   ],
+   "cabin_to_square": [
+    360,
+    420,
+    48,
+    44
+   ],
+   "cabin_to_basement": [
+    646,
+    336,
+    48,
+    80
+   ]
+  }
+ },
+ "chapel-interior": {
+  "room": [
+   58,
+   46,
+   652,
+   418
+  ],
+  "range": 54,
+  "walls": {
+   "chapel_in_top": [
+    58,
+    46,
+    652,
+    62
+   ],
+   "chapel_in_left": [
+    58,
+    108,
+    18,
+    356
+   ],
+   "chapel_in_right": [
+    692,
+    108,
+    18,
+    356
+   ],
+   "chapel_in_bottom_l": [
+    58,
+    448,
+    300,
+    16
+   ],
+   "chapel_in_bottom_r": [
+    410,
+    448,
+    300,
+    16
+   ],
+   "six_hammers": [
+    284,
+    174,
+    200,
+    34
+   ],
+   "pew_la": [
+    167,
+    264,
+    98,
+    22
+   ],
+   "pew_lb": [
+    167,
+    352,
+    98,
+    22
+   ],
+   "pew_ra": [
+    503,
+    270,
+    98,
+    22
+   ],
+   "rope_rack": [
+    562,
+    163,
+    60,
+    33
+   ],
+   "belfry_stairs": [
+    665,
+    330,
+    30,
+    76
+   ]
+  },
+  "targets": {
+   "chapel_clock_mechanism": [
+    286,
+    138,
+    196,
+    70
+   ],
+   "chapel_rope": [
+    560,
+    126,
+    64,
+    74
+   ],
+   "missing_pin": [
+    100,
+    330,
+    40,
+    34
+   ],
+   "chapel_inside_to_hill": [
+    360,
+    420,
+    48,
+    44
+   ],
+   "chapel_to_belfry": [
+    656,
+    326,
+    48,
+    82
+   ]
+  }
+ },
+ "chapel-belfry": {
+  "range": 58,
+  "walls": {
+   "belfry_upper_void": [
+    0,
+    0,
+    850,
+    188
+   ],
+   "belfry_left_upper_void": [
+    0,
+    188,
+    224,
+    112
+   ],
+   "belfry_right_upper_void": [
+    642,
+    188,
+    208,
+    44
+   ],
+   "belfry_left_edge_void": [
+    0,
+    300,
+    58,
+    160
+   ],
+   "belfry_right_edge_void": [
+    816,
+    232,
+    34,
+    228
+   ],
+   "belfry_bottom_main_void": [
+    240,
+    424,
+    610,
+    36
+   ],
+   "belfry_right_lower_void": [
+    642,
+    400,
+    174,
+    60
+   ],
+   "belfry_hammer": [
+    374,
+    316,
+    102,
+    36
+   ],
+   "belfry_left_column": [
+    224,
+    318,
+    32,
+    78
+   ],
+   "belfry_right_column": [
+    594,
+    312,
+    32,
+    80
+   ],
+   "belfry_maintenance_bench": [
+    650,
+    356,
+    116,
+    30
+   ]
+  },
+  "targets": {
+   "seventh_hammer": [
+    368,
+    214,
+    114,
+    124
+   ],
+   "belfry_calibration_rope": [
+    486,
+    208,
+    36,
+    120
+   ],
+   "chapel_install_log": [
+    648,
+    280,
+    64,
+    40
+   ],
+   "room7_tag_pickup": [
+    286,
+    352,
+    38,
+    26
+   ],
+   "belfry_to_chapel": [
+    82,
+    326,
+    70,
+    102
+   ]
+  }
+ },
+ "photo-studio": {
+  "room": [
+   54,
+   46,
+   712,
+   438
+  ],
+  "range": 54,
+  "walls": {
+   "studio_top": [
+    54,
+    46,
+    712,
+    60
+   ],
+   "studio_left_top": [
+    54,
+    106,
+    18,
+    82
+   ],
+   "studio_left_bottom": [
+    54,
+    312,
+    18,
+    172
+   ],
+   "studio_right": [
+    748,
+    106,
+    18,
+    378
+   ],
+   "studio_bottom_l": [
+    54,
+    468,
+    330,
+    16
+   ],
+   "studio_bottom_r": [
+    436,
+    468,
+    330,
+    16
+   ],
+   "studio_frames": [
+    112,
+    226,
+    138,
+    27
+   ],
+   "studio_camera": [
+    282,
+    254,
+    52,
+    32
+   ],
+   "studio_desk": [
+    479,
+    227,
+    74,
+    33
+   ],
+   "studio_counter": [
+    603,
+    237,
+    78,
+    33
+   ],
+   "studio_shelf": [
+    427,
+    157,
+    38,
+    33
+   ],
+   "studio_rack": [
+    662,
+    148,
+    56,
+    30
+   ]
+  },
+  "targets": {
+   "development_bench": [
+    478,
+    194,
+    78,
+    66
+   ],
+   "studio_counterweight": [
+    72,
+    250,
+    44,
+    44
+   ],
+   "silver_salt_wall": [
+    56,
+    188,
+    32,
+    110
+   ],
+   "studio_to_lane": [
+    386,
+    442,
+    48,
+    42
+   ],
+   "studio_to_darkroom": [
+    54,
+    188,
+    38,
+    108
+   ]
+  }
+ },
+ "archive-room": {
+  "room": [
+   54,
+   46,
+   752,
+   458
+  ],
+  "range": 54,
+  "walls": {
+   "archive_room_top": [
+    54,
+    46,
+    752,
+    62
+   ],
+   "archive_room_left": [
+    54,
+    108,
+    18,
+    396
+   ],
+   "archive_room_right": [
+    788,
+    108,
+    18,
+    396
+   ],
+   "archive_room_bottom_l": [
+    54,
+    488,
+    350,
+    16
+   ],
+   "archive_room_bottom_r": [
+    456,
+    488,
+    350,
+    16
+   ],
+   "archive_counter": [
+    391,
+    205,
+    78,
+    33
+   ],
+   "archive_table": [
+    364,
+    330,
+    132,
+    30
+   ],
+   "archive_shelf_la": [
+    97,
+    171,
+    38,
+    33
+   ],
+   "archive_shelf_lb": [
+    155,
+    179,
+    38,
+    33
+   ],
+   "archive_shelf_ra": [
+    675,
+    169,
+    38,
+    33
+   ],
+   "archive_shelf_rb": [
+    731,
+    203,
+    38,
+    33
+   ],
+   "archive_files": [
+    132,
+    354,
+    94,
+    28
+   ]
+  },
+  "targets": {
+   "cross_reference_desk": [
+    390,
+    190,
+    80,
+    52
+   ],
+   "tool_identification_cards": [
+    474,
+    132,
+    56,
+    38
+   ],
+   "return_exposure_file": [
+    598,
+    142,
+    44,
+    34
+   ],
+   "archive_room_to_lane": [
+    406,
+    462,
+    48,
+    42
+   ]
+  }
+ },
+ "harbor-control": {
+  "room": [
+   58,
+   46,
+   652,
+   418
+  ],
+  "range": 54,
+  "walls": {
+   "control_top": [
+    58,
+    46,
+    652,
+    60
+   ],
+   "control_left": [
+    58,
+    106,
+    18,
+    358
+   ],
+   "control_right": [
+    692,
+    106,
+    18,
+    358
+   ],
+   "control_bottom_l": [
+    58,
+    448,
+    300,
+    16
+   ],
+   "control_bottom_r": [
+    410,
+    448,
+    300,
+    16
+   ],
+   "control_console": [
+    478,
+    214,
+    148,
+    36
+   ],
+   "control_chart": [
+    209,
+    291,
+    102,
+    27
+   ],
+   "control_desk": [
+    117,
+    211,
+    74,
+    33
+   ],
+   "control_rack": [
+    622,
+    140,
+    56,
+    30
+   ],
+   "control_freight": [
+    618,
+    344,
+    84,
+    26
+   ]
+  },
+  "targets": {
+   "lighthouse_router": [
+    478,
+    176,
+    148,
+    76
+   ],
+   "tide_test_console": [
+    206,
+    266,
+    108,
+    54
+   ],
+   "control_to_harbor": [
+    360,
+    420,
+    48,
+    44
+   ]
+  }
+ },
+ "low-tide-cave": {
+  "room": [
+   24,
+   30,
+   872,
+   474
+  ],
+  "range": 60,
+  "walls": {
+   "cave_top": [
+    0,
+    0,
+    920,
+    76
+   ],
+   "cave_upper_left": [
+    0,
+    76,
+    166,
+    98
+   ],
+   "cave_upper_mid_left": [
+    254,
+    76,
+    94,
+    72
+   ],
+   "cave_upper_mid": [
+    430,
+    76,
+    126,
+    66
+   ],
+   "cave_upper_right": [
+    674,
+    76,
+    246,
+    102
+   ],
+   "cave_left_upper": [
+    0,
+    174,
+    62,
+    70
+   ],
+   "cave_left_lower": [
+    0,
+    356,
+    74,
+    164
+   ],
+   "cave_right": [
+    874,
+    178,
+    46,
+    342
+   ],
+   "cave_bottom_left": [
+    74,
+    438,
+    244,
+    82
+   ],
+   "cave_bottom_mid": [
+    318,
+    478,
+    250,
+    42
+   ],
+   "cave_bottom_right": [
+    568,
+    452,
+    306,
+    68
+   ],
+   "cave_main_pool_left": [
+    300,
+    348,
+    190,
+    88
+   ],
+   "cave_main_pool_right": [
+    490,
+    340,
+    202,
+    100
+   ],
+   "cave_evidence_puddle": [
+    724,
+    330,
+    122,
+    78
+   ],
+   "cave_device": [
+    632,
+    272,
+    108,
+    34
+   ],
+   "cave_entry_rocks": [
+    174,
+    364,
+    70,
+    24
+   ],
+   "cave_evidence_rocks": [
+    764,
+    300,
+    82,
+    26
+   ],
+   "cave_stalagmites": [
+    540,
+    286,
+    54,
+    26
+   ]
+  },
+  "targets": {
+   "cave_negative_pickup": [
+    774,
+    216,
+    58,
+    46
+   ],
+   "cave_inscription": [
+    466,
+    150,
+    118,
+    44
+   ],
+   "cave_to_harbor": [
+    42,
+    254,
+    72,
+    112
+   ]
+  }
+ },
+ "clock-basement": {
+  "room": [
+   78,
+   46,
+   744,
+   498
+  ],
+  "range": 60,
+  "walls": {
+   "basement_top": [
+    78,
+    46,
+    744,
+    60
+   ],
+   "basement_left": [
+    78,
+    106,
+    20,
+    438
+   ],
+   "basement_right": [
+    802,
+    106,
+    20,
+    438
+   ],
+   "basement_bottom_left": [
+    78,
+    524,
+    344,
+    20
+   ],
+   "basement_bottom_right": [
+    478,
+    524,
+    344,
+    20
+   ],
+   "basement_back_equipment": [
+    220,
+    106,
+    460,
+    38
+   ],
+   "basement_left_equipment": [
+    98,
+    152,
+    72,
+    250
+   ],
+   "basement_right_equipment": [
+    730,
+    152,
+    72,
+    250
+   ],
+   "basement_core": [
+    360,
+    350,
+    180,
+    44
+   ],
+   "basement_signal_bridge": [
+    360,
+    132,
+    180,
+    24
+   ],
+   "basement_red_station": [
+    192,
+    414,
+    82,
+    32
+   ],
+   "basement_white_station": [
+    626,
+    414,
+    82,
+    32
+   ],
+   "basement_brake_bay": [
+    112,
+    274,
+    84,
+    34
+   ],
+   "basement_arc_left_post": [
+    210,
+    198,
+    32,
+    84
+   ],
+   "basement_arc_right_post": [
+    658,
+    198,
+    32,
+    84
+   ]
+  },
+  "targets": {
+   "three_signal_lights": [
+    356,
+    112,
+    188,
+    62
+   ],
+   "witness_slot_seven": [
+    614,
+    188,
+    64,
+    64
+   ],
+   "red_erase_lever": [
+    192,
+    370,
+    82,
+    82
+   ],
+   "white_continue_knob": [
+    626,
+    370,
+    82,
+    82
+   ],
+   "brake_interface": [
+    106,
+    226,
+    92,
+    84
+   ],
+   "basement_to_cabin": [
+    422,
+    486,
+    56,
+    58
+   ]
+  }
+ },
+ "hidden-darkroom": {
+  "room": [
+   54,
+   46,
+   712,
+   438
+  ],
+  "range": 54,
+  "walls": {
+   "darkroom_top": [
+    54,
+    46,
+    712,
+    60
+   ],
+   "darkroom_left": [
+    54,
+    106,
+    18,
+    378
+   ],
+   "darkroom_right_top": [
+    748,
+    106,
+    18,
+    142
+   ],
+   "darkroom_right_bottom": [
+    748,
+    366,
+    18,
+    118
+   ],
+   "darkroom_bottom": [
+    54,
+    468,
+    712,
+    16
+   ],
+   "darkroom_desk": [
+    263,
+    267,
+    74,
+    33
+   ],
+   "darkroom_counter": [
+    145,
+    225,
+    78,
+    33
+   ],
+   "darkroom_shelf": [
+    95,
+    161,
+    38,
+    33
+   ],
+   "darkroom_crate": [
+    389,
+    363,
+    42,
+    21
+   ]
+  },
+  "targets": {
+   "identity_fixing_table": [
+    262,
+    230,
+    78,
+    70
+   ],
+   "ada_voice": [
+    526,
+    166,
+    68,
+    102
+   ],
+   "darkroom_to_studio": [
+    738,
+    248,
+    38,
+    116
+   ]
+  }
+ }
+}

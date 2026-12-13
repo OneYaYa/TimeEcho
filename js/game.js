@@ -1,11 +1,10 @@
+import {bindPanel} from "./controls.js";
 import AIService from "./ai.js";
 import { AudioManager } from "./audio.js";
 import {
   WorldRenderer,
   movePlayer,
-  nearestLandmark,
-  nearestNpc,
-  nearestPortal,
+  nearby, settle,
   resolveScene,
   updateNpcMovement,
 } from "./renderer.js";
@@ -138,6 +137,9 @@ function authoredFreeDialogueReply(npcId, state, message, recentDialogue) {
   const requestWords = ["能不能", "请你", "帮我", "给我", "由你", "你来", "执行", "答应"];
   const statesPossession = hasAny(["我有", "我带着", "我带了", "我这里有", "在我背包", "我拿到了"]);
 
+  if(npcId==="dorothea"&&hasAny(["登记簿","扳手"])&&hasAny(["在哪","哪里","哪儿","去哪找"])){
+    return "工具和登记簿都在柜台上。";
+  }
   if (statesPossession) {
     if (npcId === "dorothea" && hasAny(["七号房钥匙牌", "七号钥匙牌", "七号铜牌"])) {
       return "让我看看。把铜牌放到柜台上，我会拿它和无编号钥匙的磨损、登记簿缺行一起核对。";
@@ -381,9 +383,9 @@ export class Game {
     this.currentConversationNpc = null;
     this.saveKey = content.game.saveKey || "time-echo-save-v1";
     this.frame = this.frame.bind(this);
-    this.bindControls();
+
     this.ui.bindGameActions({
-      newGame: () => this.newGame(),
+      newGame: () => this.loadRaw() ? this.ui.openModal("replace-modal") : this.newGame(),
       continueGame: () => this.continueGame(),
       openArchive: () => this.ui.renderArchive(this.loadRaw()),
       openJournal: () => this.state && this.ui.renderJournal(this.state),
@@ -391,6 +393,8 @@ export class Game {
       save: () => this.save(true),
       restartAfterEnding: () => this.restartAfterEnding(),
     });
+    bindPanel(this);
+    this.bindControls();
   }
 
   initialize() {
@@ -404,6 +408,7 @@ export class Game {
   }
 
   newGame() {
+    this.keys.clear(); this.selection=null;
     this.state = createInitialState(this.content);
     this.state.cinematic = "prologue";
     this.started = true;
@@ -419,11 +424,15 @@ export class Game {
   continueGame() {
     const raw = this.loadRaw();
     if (!raw) return this.newGame();
+    this.keys.clear(); this.selection=null;
     this.state = normalizeLoadedState(raw, this.content);
+    if(raw.cinematic==='reset'||this.state.loopElapsed>=1435)this.state=resetLoop(this.state,this.content);
+    settle(this.state.player,this.scene);
     this.started = true;
     this.ui.showGame();
     this.ui.update(this.state);
     this.ui.showBanner(this.scene);
+    if(this.state.endingId)this.ui.showEnding(this.state.endingId);
   }
 
   restartAfterEnding() {
@@ -434,8 +443,8 @@ export class Game {
       loopCount: this.state.loopCount + 1,
       knowledge: this.state.knowledge,
       photos: this.state.photos,
-      journal: this.state.journal,
-      npcNotes: this.state.npcNotes,
+      journal: this.state.journal.filter(e=>e.persistent!==false),
+      npcNotes: {},
     };
     this.state = createInitialState(this.content, persistent);
     this.started = true;
@@ -454,9 +463,11 @@ export class Game {
     document.addEventListener('pointerdown', unlockAudio, { once: true });
     document.addEventListener('keydown', unlockAudio, { once: true });
     document.addEventListener("keydown", (event) => {
+      if (event.defaultPrevented||this.transit)return;
       const tag = event.target?.tagName?.toLowerCase();
       const typing = tag === "input" || tag === "textarea";
-      if (!typing && KEY_BINDINGS[event.key]) {
+      if (!typing && this.started && !this.ui.hasBlockingModal() && KEY_BINDINGS[event.key]) {
+        if(!event.repeat)this.stepMotion();
         this.keys.add(KEY_BINDINGS[event.key]);
         if (this.started) event.preventDefault();
       }
@@ -465,22 +476,33 @@ export class Game {
         event.preventDefault();
         this.interact();
       }
-      if ((event.key === "j" || event.key === "J") && !event.repeat && !this.ui.hasBlockingModal()) {
+      if (["j","m"].includes(event.key.toLowerCase()) && !event.repeat && !this.ui.hasBlockingModal()) {
         event.preventDefault();
-        this.ui.renderJournal(this.state);
+        this.ui.renderJournal(this.state,event.key.toLowerCase()==="m"?"map":"orders");
       }
     });
     document.addEventListener("keyup", (event) => {
-      if (KEY_BINDINGS[event.key]) this.keys.delete(KEY_BINDINGS[event.key]);
+      if (KEY_BINDINGS[event.key]) {
+        this.stepMotion();
+        this.keys.delete(KEY_BINDINGS[event.key]);
+      }
     });
     window.addEventListener("blur", () => this.keys.clear());
+    document.addEventListener("visibilitychange", () => {
+      this.keys.clear();
+      window.__timeEchoShift=false;
+      this.motionTime=this.lastFrame=performance.now();
+    });
   }
 
   frame(now) {
-    const delta = Math.min(.05, Math.max(0, (now - this.lastFrame) / 1000));
+    // Keep the clock independent of refresh rate. Collision checks substep long moves.
+    const delta = document.hidden ? 0 : Math.min(1.5, Math.max(0, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
     if (this.started && this.state) {
-      if (!this.ui.hasBlockingModal() && !this.state.cinematic && !this.state.endingId) this.updateMovement(delta);
+      const settings=!document.getElementById("settings-modal").classList.contains("hidden");
+      if(settings){requestAnimationFrame(this.frame);return;}
+      this.stepMotion();
       const events = advanceWorld(this.state, this.content, delta);
       updateNpcMovement(this.state, this.content, delta);
       const movementKeys = ['up', 'down', 'left', 'right'];
@@ -499,11 +521,21 @@ export class Game {
     requestAnimationFrame(this.frame);
   }
 
+  // Count the actual duration of key presses even between two slow frames.
+  stepMotion(){
+    const now=performance.now();
+    const elapsed=Math.min(1.5,(now-(this.motionTime??now))/1000);
+    this.motionTime=now;
+    if(this.started && !document.hidden && !this.transit && !this.ui.hasBlockingModal() && !this.state.cinematic && !this.state.endingId){
+      this.updateMovement(elapsed);
+    }else this.renderer.setMoving(false);
+  }
+
   updateMovement(delta) {
     let dx = (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0);
     let dy = (this.keys.has("down") ? 1 : 0) - (this.keys.has("up") ? 1 : 0);
     const length = Math.hypot(dx, dy);
-    const running = this.keys.has("run") || Boolean(window.event?.shiftKey);
+    const running = this.keys.has("run");
     // Shift state is read directly because it may be pressed before a movement key.
     const shift = window.__timeEchoShift === true;
     const isRunning = running || shift;
@@ -512,6 +544,7 @@ export class Game {
       const speed = isRunning ? 164 : 96;
       const moved = movePlayer(this.state, this.scene, dx * speed * delta, dy * speed * delta);
       if (moved) {
+        this.selection=null;
         if (Math.abs(dx) > Math.abs(dy)) this.state.player.facing = dx > 0 ? "right" : "left";
         else this.state.player.facing = dy > 0 ? "down" : "up";
       }
@@ -519,24 +552,29 @@ export class Game {
     } else this.renderer.setMoving(false, false);
   }
 
-  updateInteractionHint() {
-    const target = this.getInteractionTarget();
-    this.ui.setInteraction(target ? { label: target.label } : null);
+  candidates() {
+    return this.state && this.scene ? nearby(this.state,this.scene,this.content) : [];
   }
-
+  cycle(){
+    const choices=this.candidates();
+    if(choices.length<2)return;
+    const at=Math.max(0,choices.findIndex(t=>t.id===this.selection));
+    this.selection=choices[(at+1)%choices.length].id;
+    this.updateInteractionHint();
+  }
+  updateInteractionHint() {
+    const target=this.getInteractionTarget();
+    this.renderer.targetId=target?.id;
+    this.ui.setInteraction(target);
+  }
   getInteractionTarget() {
-    if (!this.state || !this.scene) return null;
-    const npc = nearestNpc(this.state, this.content, 62);
-    const landmark = nearestLandmark(this.state, this.scene, 52, this.content);
-    const portal = nearestPortal(this.state, this.scene, 58);
-    const targets = [];
-    if (npc) targets.push({ type: "npc", value: npc, distance: npc.distance, label: `与 ${npc.profile.name} 交谈` });
-    if (landmark) targets.push({ type: "landmark", value: landmark, distance: landmark.distance, label: landmark.label || "检查" });
-    if (portal) targets.push({ type: "portal", value: portal, distance: portal.distance, label: portal.label || "前往" });
-    return targets.sort((left, right) => left.distance - right.distance)[0] || null;
+    const items=this.candidates();
+    const target=items.find(o=>o.id===this.selection)||items[0];
+    return target?{...target,count:items.length}:null;
   }
 
   interact() {
+    if(this.transit||this.state.cinematic||this.state.endingId||this.ui.hasBlockingModal())return;
     const target = this.getInteractionTarget();
     if (!target) return;
     this.audio.play(target.type === "portal" ? "travel" : "talk");
@@ -550,17 +588,26 @@ export class Game {
       this.ui.inspect("退潮洞口", "洞口已经露出，但里面没有自然光。康拉德也许有适合下水维护的照明工具。");
       return;
     }
+    this.transit=true;
+    this.selection=null;
     this.ui.fade(true);
     setTimeout(() => {
+      this.transit=false;
+      if(!this.started||this.state.cinematic||portal.revealFlag&&!this.state.flags[portal.revealFlag]){
+        this.ui.fade(false);return;
+      }
       const events = advanceTravel(this.state, this.content, Number(portal.travelSeconds || 0));
       this.state.regionId = portal.targetRegionId || this.state.regionId;
       this.state.placeId = portal.targetPlaceId || portal.targetRegionId || this.state.regionId;
       this.state.player.x = Number(portal.spawn?.x ?? 384);
       this.state.player.y = Number(portal.spawn?.y ?? 350);
       this.state.player.facing = portal.spawn?.facing || "down";
+      settle(this.state.player,this.scene);
       syncNpcSchedules(this.state, this.content);
       this.ui.update(this.state);
       this.ui.showBanner(this.scene);
+      this.motionTime=performance.now();
+      this.ui.setInteraction?.(null);
       this.ui.fade(false);
       this.handleWorldEvents(events);
       this.save(false);
@@ -587,6 +634,13 @@ export class Game {
         '<p class="pencil-note">知识锁：修复不是结局；每座钟恢复后都会让一份现场记录重新可读。</p>');
     } else if (id === "player_journal") {
       this.ui.renderJournal(this.state);
+    } else if(id==="player_bed"){
+      this.state.flags.rested_in_room=true;
+      const events=advanceTravel(this.state,this.content,15);
+      this.handleWorldEvents(events);
+      if(!this.state.cinematic)done("八号房床铺","你只睡了半小时。炉火仍亮着，手账和定影照片都留在原处。");
+    } else if(id==="player_memory_board"){
+      this.ui.renderJournal(this.state,"evidence");
     } else if (id === "inn_ledger") {
       addEvidence(this.state, "ledger_gap", "旅店登记簿在六号与八号之间缺失一整行；这道物理缺口会写进跨轮日志。");
       done("登记簿缺失行", "墨线没有涂改，整条纸纤维被精确挖去。六号房后的走笔原本还要继续，八号房却换了一次蘸墨。不是编号错误。 ");
@@ -625,7 +679,16 @@ export class Game {
       if (!hasItem(this.state, "room7_tag")) { addItem(this.state, "room7_tag"); addJournal(this.state, "item", "在礼拜堂钟楼地板缝里找到旅店七号房钥匙牌。", false); }
       done("七号房钥匙牌", "铜牌边缘因长年使用变得圆滑。它足以证明七号并非你凭空猜出的房间。把它带给旅店主人。 ");
     } else if (id === "seventh_hammer") {
-      done("独立第七锤", "底座没有钟绳，只有一枚音叉形校准槽。它不用于报时，而是等待另一个系统发来的“终止”信号。 ");
+      if(hasItem(this.state,"silver_tuning_fork")&&this.state.flags.fork_identified){
+        this.state.flags.seventh_hammer_calibrated=true;
+        done(landmark.label,"已鉴定的银色音叉滑入校准槽，锤架与吊绳出现同频共振。第七锤现在只等待司钟人的确认。");
+      }else done("独立第七锤", "底座没有钟绳，只有一枚音叉形校准槽。它不用于报时，而是等待另一个系统发来的“终止”信号。 ");
+    } else if(id==="belfry_calibration_rope"){
+      const f=this.state.flags;
+      if(f.seventh_hammer_calibrated&&f.beatrice_rings_seventh){
+        f.seventh_signal_ready=true;
+        done(landmark.label,"绳索拉力已传到锤轴。贝娅特丽斯接管最终落锤位置，第七声进入待命状态。");
+      }else done(landmark.label,f.seventh_hammer_calibrated?"绳索已与音叉同频，但不可逆的落锤必须由司钟人亲自确认。":"绳索带动锤架空行程，缺少与底座校准槽匹配的工具。");
     } else if (id === "spare_lens_pickup") {
       if (!hasItem(this.state, "spare_lens")) { addItem(this.state, "spare_lens"); addJournal(this.state, "item", "从港口沙滩捡到带双导轨的厚镜片。", false); }
       done("双槽备用镜片", "镜片能同时容纳主光与备用光，但这只是你的技术判断。档案馆的维护索引才能确认它在灯塔系统里的正式用途。 ");
@@ -684,39 +747,41 @@ export class Game {
   }
 
   openConversation(npc) {
+    this.dialog=Symbol();
+    this.ui.setConversationPending(false);
     this.currentConversationNpc = npc.id;
     this.state.conversationOpen = true;
-    const refreshActions = () => this.ui.renderConversationActions(getNpcActions(npc.id, this.state), (action) => {
-      const result = applyNpcAction(npc.id, action.id, this.state);
-      this.ui.appendMessage(npc.name, result.text || "他没有改变决定。", false);
-      if (result.puzzle) this.ui.openPuzzle(result.puzzle, this.state, () => {
-        if (result.puzzle === "photo") completePhotoDevelopment(this.state);
-        this.audio.play("event"); this.ui.update(this.state); this.save(false);
-      });
-      refreshActions();
-      syncWorldFlags(this.state);
-      this.ui.update(this.state);
-      this.save(false);
-    });
-    this.ui.openConversation(npc, this.state, getNpcActions(npc.id, this.state), {
-      onAction: (action) => {
-        const result = applyNpcAction(npc.id, action.id, this.state);
-        this.ui.appendMessage(npc.name, result.text || "他没有改变决定。", false);
-        if (result.puzzle) this.ui.openPuzzle(result.puzzle, this.state, () => {
-          if (result.puzzle === "photo") completePhotoDevelopment(this.state);
-          this.audio.play("event"); this.ui.update(this.state); this.save(false);
-        });
+    const refreshActions = () => {
+      this.ui.updateConversationHeader(npc,this.state);
+      this.ui.renderConversationActions(getNpcActions(npc.id,this.state),onAction);
+    };
+    const onAction = action => {
+      if(!getNpcActions(npc.id,this.state).some(choice=>choice.id===action.id))return;
+      const result=applyNpcAction(npc.id,action.id,this.state);
+      const speaker=npc.id==="ada"&&!this.state.flags.ada_name_anchored?"暗房中的身影":npc.name;
+      this.ui.appendMessage(speaker,result.text || "对方没有改变决定。",false);
+      if(result.puzzle)this.ui.openPuzzle(result.puzzle,this.state,()=>{
+        if(result.puzzle==="photo")completePhotoDevelopment(this.state);
+        this.audio.play("event");
         refreshActions();
-        syncWorldFlags(this.state);
         this.ui.update(this.state);
         this.save(false);
-      },
+      });
+      syncWorldFlags(this.state);
+      refreshActions();
+      this.ui.update(this.state);
+      this.save(false);
+    };
+    this.ui.openConversation(npc, this.state, getNpcActions(npc.id, this.state), {
+      onAction,
       onSubmit: (message) => this.talkFree(npc, message, refreshActions),
       onClose: () => { this.state.conversationOpen = false; this.currentConversationNpc = null; this.save(false); },
     });
   }
 
   async talkFree(npc, message, refreshActions = null) {
+    const session=this.state;
+    const dialog=this.dialog;
     this.ui.setConversationPending(true);
     const npcState = this.state.npcs[npc.id];
     const visibleFacts = [...(npc.knowledge?.public || [])];
@@ -825,10 +890,10 @@ export class Game {
     };
     try {
       const result = await this.ai.talk(safeNpc, safeNpcState, safeWorld, message, "custom");
-      if (this.currentConversationNpc !== npc.id) return;
+      if (session!==this.state||dialog!==this.dialog||this.currentConversationNpc!==npc.id)return;
       const inferredAction = triggeredPlotAction;
-      const resolvedAction = inferredAction || "continue_conversation";
-      let finalReply = result.reply;
+      const resolvedAction = getNpcActions(npc.id,this.state).some(a=>a.id===inferredAction)?inferredAction:"continue_conversation";
+      let finalReply = String(result.reply||"").replace(/。{2,}/g,"。");
       let appliedAction = null;
       if (resolvedAction !== "continue_conversation") {
         appliedAction = applyNpcAction(npc.id, resolvedAction, this.state);
@@ -836,6 +901,7 @@ export class Game {
         finalReply = appliedAction.text;
         if (appliedAction.puzzle) this.ui.openPuzzle(appliedAction.puzzle, this.state, () => {
           if (appliedAction.puzzle === "photo") completePhotoDevelopment(this.state);
+          refreshActions?.();
           this.audio.play("event");
           this.ui.update(this.state);
           this.save(false);
@@ -852,7 +918,7 @@ export class Game {
           safeWorld.recent_dialogue,
         ) || finalReply;
       }
-      this.ui.appendMessage(npc.name, finalReply, false);
+      this.ui.appendMessage(npc.id==="ada"&&!this.state.flags.ada_name_anchored?"暗房中的身影":npc.name, finalReply, false);
       const providerText = appliedAction
         ? `${result.provider} · 剧情动作已由本地规则验证并执行`
         : result.provider === "local-rules"
@@ -874,11 +940,11 @@ export class Game {
       });
       this.state.npcNotes[npc.id] = this.state.npcNotes[npc.id].slice(-16);
     } catch {
-      this.ui.appendMessage(npc.name, "我没听清。湖边的风会吞掉太长的话，你可以换一种更具体的问法。", false);
+      if(session!==this.state||dialog!==this.dialog||this.currentConversationNpc!==npc.id)return;
+      this.ui.appendMessage(npc.id==="ada"&&!this.state.flags.ada_name_anchored?"暗房中的身影":npc.name, "我没听清。湖边的风会吞掉太长的话，你可以换一种更具体的问法。", false);
       this.ui.setConversationProvider("本地人物规则 · 服务暂时不可用");
     } finally {
-      this.ui.setConversationPending(false);
-      this.save(false);
+      if(session===this.state&&dialog===this.dialog){this.ui.setConversationPending(false);this.save(false);}
     }
   }
 
@@ -887,6 +953,9 @@ export class Game {
     if (!events?.length || !this.state) return;
     if (events.some((event) => event.type === "reset-warning") && !this.state.cinematic) {
       this.state.cinematic = "reset";
+      this.currentConversationNpc=null;
+      for(const m of document.querySelectorAll(".modal-layer:not(.hidden)"))this.ui.closeModal(m.id,false);
+      this.keys.clear();
       addJournal(this.state, "loop", "05:55，湖面出现一条逆向升起的白线。镇民停住，影子全部转向湖心。");
       this.save(false);
       this.ui.playReset(this.state.loopCount, () => {
@@ -902,29 +971,27 @@ export class Game {
   finishEnding(id) {
     this.state.endingId = id;
     addJournal(this.state, "ending", id === "true" ? "七名见证人共同进入星期日，时间没有倒退，只是继续。" : "六人终止协议完成；星期日到来，艾达的共同记录被永久删除。");
+    try {
     const endings = JSON.parse(localStorage.getItem("time-echo-endings") || "[]");
     endings.push({ id, stamp: new Date().toISOString(), loops: this.state.loopCount + 1 });
     localStorage.setItem("time-echo-endings", JSON.stringify(endings.slice(-12)));
+    } catch {}
     this.audio.play("ending");
     this.save(false);
     this.ui.showEnding(id);
   }
 
   save(notify = false) {
-    if (!this.state) return;
+    if (!this.state||this.state.cinematic==="prologue") return false;
     try {
       localStorage.setItem(this.saveKey, JSON.stringify(this.state));
       if (notify) { this.audio.play("save"); this.ui.notify("已保存当前循环。跨轮日志与已定影照片会保留；本轮实物仍会在白光后复位。 "); }
+      return true;
     } catch (error) {
       if (notify) this.ui.notify(`保存失败：${error.message}`);
     }
   }
 
-  toggleSound() {
-    const enabled = this.audio.setEnabled(!this.audio.enabled);
-    document.getElementById("sound-button").textContent = enabled ? "♪" : "×";
-    if (enabled) this.audio.play("choice");
-  }
 }
 
 // Keep Shift independent of focus changes and modal openings.

@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10181a">
   <meta name="description" content="Time Echo — a hand-crafted pixel mystery about a lakeside town, seven witnesses, and a Sunday that never arrives.">
-  <title>TIME ECHO</title>
+  <title>时间回响 · Time Echo</title>
+  <link rel="preload" as="image" href="./art/runtime/lake-dawn.webp">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -13,40 +14,63 @@
 
   <div id="loading-screen" class="screen loading-screen">
     <div class="loading-clock" aria-hidden="true"><i></i></div>
-    <p>WINDING THE CLOCK...</p>
+    <p>正在为时钟上弦…</p>
   </div>
 
   <section id="title-screen" class="screen title-screen hidden" aria-labelledby="game-title">
-    <canvas id="title-canvas" width="480" height="270" aria-hidden="true"></canvas>
-    <div class="title-copy">
-      <p class="title-kicker">A LAKESIDE MYSTERY</p>
-      <h1 id="game-title">TIME <span>ECHO</span></h1>
-      <p class="title-line">THE FERRY LEAVES ON SUNDAY.<br>THE TOWN NEVER GETS THERE.</p>
-      <nav class="title-actions" aria-label="主菜单">
-        <button id="continue-button" class="menu-button hidden"><i></i>Continue</button>
-        <button id="new-game-button" class="menu-button"><i></i>Begin</button>
-        <button id="archive-button" class="menu-button"><i></i>Loop Archive</button>
-      </nav>
-      <p class="title-controls">W S / ↑ ↓ &nbsp; SELECT &nbsp;&nbsp; ENTER &nbsp; CONFIRM</p>
+    <div class="lake"><canvas id="title-canvas" width="800" height="450" aria-hidden="true"></canvas></div>
+    <div class="title-tools">
+      <button id="title-audio" aria-label="声音" title="声音" data-icon="sound"></button>
+      <button class="expand" title="全屏" aria-label="全屏" data-icon="full"></button>
     </div>
+    <div class="title-copy">
+      <h1 id="game-title"><canvas id="wordmark" width="256" height="57" aria-label="TIME ECHO"></canvas>
+        <span class="subtitle"><i></i>时间回响<i></i></span>
+      </h1>
+      <nav class="title-actions" aria-label="主菜单">
+        <button id="continue-button" class="menu-button hidden"><i data-icon="resume"></i>继续游戏</button>
+        <button id="new-game-button" class="menu-button"><i data-icon="play"></i>开始游戏</button>
+        <button id="archive-button" class="menu-button"><i data-icon="book"></i>循环档案</button>
+        <button id="settings-button" class="menu-button"><i data-icon="gear"></i>游戏设置</button>
+      </nav>
+    </div>
+    <div class="title-controls"><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>Enter</kbd> 确认</div>
   </section>
+
+  <div id="settings-modal" class="modal-layer hidden" role="dialog" aria-modal="true" aria-labelledby="settings-name">
+    <section class="paper-panel inspect-card settings">
+      <button class="close-button" data-close="settings-modal" aria-label="关闭设置">×</button>
+      <p class="eyebrow">TIME ECHO</p><h2 id="settings-name">游戏设置</h2>
+      <div class="option">音乐与音效<button id="audio-mode"></button></div>
+      <div class="option">动态光影与粒子<button id="fx-mode"></button></div>
+      <div class="option">物件提示<button id="hint-mode"></button></div>
+      <div class="option">镜头距离<button id="zoom-mode"></button></div>
+      <div class="choice-stack">
+        <button id="help-button">操作说明</button>
+        <button class="expand">切换全屏</button>
+        <button class="hidden" id="exit-button">保存并返回标题</button>
+      </div>
+      <p id="settings-message" role="status"></p>
+    </section>
+  </div>
+  <div id="replace-modal" class="modal-layer hidden" role="dialog" aria-modal="true">
+    <section class="paper-panel inspect-card"><h2>从第一个清晨开始？</h2><p>新游戏会覆盖本机的当前进度，已收录的结局仍保留在循环档案里。</p>
+      <div class="choice-stack"><button data-close="replace-modal">保留当前进度</button><button id="confirm-start">开始新游戏</button></div>
+    </section>
+  </div>
 
   <main id="game-shell" class="game-shell hidden">
     <header class="hud-top">
-      <div class="location-plaque">
-        <span id="location-kicker">LAKESIDE TOWN</span>
-        <strong id="location-label">湖畔旅店 · 八号房</strong>
-      </div>
       <div class="clock-plaque">
-        <span id="day-label">SATURDAY</span>
+        <div class="sun" aria-hidden="true"></div>
         <strong id="time-label">06:00</strong>
-        <small id="loop-label">LOOP 01</small>
+        <div><span id="day-label"></span><small id="loop-label"></small></div>
       </div>
+      <div class="location-plaque"><i data-icon="pin"></i><strong id="location-label"></strong></div>
       <div class="hud-actions">
-        <button id="journal-button" title="维修日志 (J)">J</button>
-        <button id="sound-button" title="声音">♪</button>
-        <button id="save-button" title="保存">▣</button>
-        <button id="help-button" title="操作说明">?</button>
+        <button id="journal-button" data-icon="book" title="维修日志 (J)" aria-label="维修日志"></button>
+        <button id="save-button" data-icon="save" title="保存" aria-label="保存"></button>
+        <button id="in-game-settings" data-icon="gear" title="游戏设置 (Esc)" aria-label="游戏设置"></button>
       </div>
     </header>
 
@@ -54,40 +78,21 @@
       <div class="viewport-wrap">
         <canvas id="game-canvas" width="768" height="480" tabindex="0" aria-label="游戏世界"></canvas>
         <div id="region-banner" class="region-banner hidden"><span id="region-subtitle"></span><strong id="region-name"></strong></div>
-        <div id="interaction-hint" class="interaction-hint hidden"><kbd>E</kbd><span id="interaction-text"></span></div>
-        <div id="pause-ribbon" class="pause-ribbon hidden">THE CLOCK CANNOT REACH THIS ROOM</div>
+        <div id="interaction-hint" class="interaction-hint hidden"><kbd>E</kbd><span id="interaction-text"></span><button id="cycle-target" class="hidden" title="切换附近目标 (Tab)">切换</button></div>
+        <div id="pause-ribbon" class="pause-ribbon hidden">时间静止</div>
         <div id="fade-layer" class="fade-layer"></div>
       </div>
 
-      <aside class="field-journal">
-        <div class="journal-tabs">
-          <button class="journal-tab active" data-tab="orders">委托</button>
-          <button class="journal-tab" data-tab="evidence">证据</button>
-          <button class="journal-tab" data-tab="people">居民</button>
-        </div>
-        <section id="tab-orders" class="journal-pane active">
-          <p class="pencil-note">THREE CLOCKS / ONE MORNING</p>
-          <div id="repair-list" class="repair-list"></div>
-          <div class="time-thread"><span>06:00</span><i id="time-thread-fill"></i><span>06:00</span></div>
-          <p id="next-clue" class="next-clue"></p>
-        </section>
-        <section id="tab-evidence" class="journal-pane">
-          <p class="pencil-note">只记录你亲眼检查过的东西。</p>
-          <div id="evidence-list" class="evidence-list"></div>
-        </section>
-        <section id="tab-people" class="journal-pane">
-          <p class="pencil-note">他们只会承认本轮能共同核验的事实。</p>
-          <div id="people-list" class="people-list"></div>
-        </section>
-        <footer class="journal-footer"><span>WASD 移动</span><span>SHIFT 疾跑</span><span>E 互动</span></footer>
-      </aside>
+      <div id="key-guide"><kbd>WASD</kbd> 移动 <kbd>Shift</kbd> 疾跑 <kbd>E</kbd> 互动 <kbd>J</kbd> 日志 <kbd>M</kbd> 地图</div>
+      <div id="move-pad" aria-label="移动摇杆"><i></i></div>
+      <button id="tap-action" aria-label="互动">互动</button>
     </section>
   </main>
 
   <div id="prologue-modal" class="modal-layer hidden" role="dialog" aria-modal="true">
     <div class="letter-modal">
       <p class="eyebrow">FRIDAY · 17:40 / CITY WORKSHOP</p>
-      <div class="speaker-row"><div class="portrait portrait--employer">M</div><div><strong>玛拉 · 工坊主管</strong><span>你的雇主</span></div></div>
+      <div class="speaker-row"><canvas id="employer" class="portrait" width="52" height="60"></canvas><div><strong>玛拉 · 工坊主管</strong><span>你的雇主</span></div></div>
       <div id="prologue-text" class="dialogue-copy"></div>
       <div id="prologue-actions" class="choice-stack"></div>
     </div>
@@ -134,14 +139,44 @@
   <div id="journal-modal" class="modal-layer hidden" role="dialog" aria-modal="true">
     <div class="journal-modal paper-panel">
       <header><div><p class="eyebrow">PERSISTENT FIELD JOURNAL</p><h2>维修工的循环日志</h2></div><button class="close-button" data-close="journal-modal">×</button></header>
-      <div id="journal-full" class="journal-full"></div>
+            <div class="field-journal">
+        <div class="journal-tabs">
+          <button class="journal-tab active" data-tab="orders">委托</button>
+          <button class="journal-tab" data-tab="map">地图</button>
+          <button class="journal-tab" data-tab="evidence">证据</button>
+          <button class="journal-tab" data-tab="people">居民</button>
+          <button class="journal-tab" data-tab="log">记录</button>
+        </div>
+        <section id="tab-orders" class="journal-pane active">
+          <p class="pencil-note">THREE CLOCKS / ONE MORNING</p>
+          <div id="repair-list" class="repair-list"></div>
+          <div class="time-thread"><span>06:00</span><i id="time-thread-fill"></i><span>06:00</span></div>
+          <p id="next-clue" class="next-clue"></p>
+        </section>
+        <section id="tab-map" class="journal-pane">
+          <div class="route-map">
+            <canvas id="districts" width="320" height="186" aria-label="湖镇街道示意图"></canvas>
+            <div id="district-labels"></div>
+          </div>
+          <p id="route-note"></p>
+        </section>
+        <section id="tab-evidence" class="journal-pane">
+          <p class="pencil-note">只记录你亲眼检查过的东西。</p>
+          <div id="evidence-list" class="evidence-list"></div>
+        </section>
+        <section id="tab-people" class="journal-pane">
+          <p class="pencil-note">他们只会承认本轮能共同核验的事实。</p>
+          <div id="people-list" class="people-list"></div>
+        </section>
+        <section id="tab-log" class="journal-pane"><div id="journal-full"></div></section>
+      </div>
     </div>
   </div>
 
   <div id="help-modal" class="modal-layer hidden" role="dialog" aria-modal="true">
     <div class="inspect-card paper-panel">
       <p class="eyebrow">CONTROLS</p><h2>别和钟赛跑，先学会读它</h2>
-      <p><kbd>WASD / 方向键</kbd> 移动，<kbd>Shift</kbd> 疾跑，<kbd>E</kbd> 与人、物件或道路互动，<kbd>J</kbd> 打开完整日志。</p>
+      <p><kbd>WASD / 方向键</kbd> 移动，<kbd>Shift</kbd> 疾跑，<kbd>E</kbd> 与人、物件或道路互动，<kbd>J</kbd> 打开完整日志，<kbd>M</kbd> 查看湖镇地图。多个目标靠近时，用 <kbd>Tab</kbd> 切换目标。按 <kbd>Esc</kbd> 关闭窗口或打开设置。触屏可拖动左侧摇杆，推到底疾跑。</p>
       <p>一轮现实时间约 12 分钟。自由对话时世界以四分之一速度继续；退潮洞穴和隐藏暗房里时间完全停止。</p>
       <p>说出正确名词不会自动解锁真相。NPC 只会根据本轮已经共同看见的证据采取行动。</p>
       <button class="text-button" data-close="help-modal">明白了</button>
@@ -154,7 +189,7 @@
 
   <div id="reset-cinematic" class="reset-cinematic hidden" aria-live="assertive">
     <canvas id="reset-canvas" width="768" height="480"></canvas>
-    <div class="reset-copy"><p id="reset-line-a"></p><strong id="reset-line-b"></strong><small>HOLD ENTER TO SKIP</small></div>
+    <div class="reset-copy"><p id="reset-line-a"></p><strong id="reset-line-b"></strong><small></small></div>
   </div>
 
   <div id="ending-modal" class="ending-layer hidden" role="dialog" aria-modal="true">
@@ -162,7 +197,7 @@
       <p id="ending-kicker">SUNDAY · 06:01</p>
       <h2 id="ending-title"></h2>
       <div id="ending-text"></div>
-      <button id="ending-restart" class="menu-button"><i></i>Return to Saturday</button>
+      <button id="ending-restart" class="menu-button"><i></i>回到星期六</button>
     </div>
   </div>
 
