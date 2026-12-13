@@ -268,7 +268,8 @@ export function markRepair(state, repairId) {
   state.repairs[repairId] = true;
   state.flags[`${repairId}_repaired`] = true;
   const names = { master: "广场主钟", chapel: "礼拜堂六声钟", tide: "港口潮汐钟" };
-  addJournal(state, "repair", `${names[repairId]}恢复运转。它没有解决时间异常，却打开了一条新的调查路径。`);
+  const notes={master:"滚筒转起来了，去抄一份记录。",chapel:"第四声接上了。楼上还有一枚单挂的锤。",tide:"去找康拉德问问退潮的时间。"};
+  addJournal(state, "repair", `${names[repairId]}修好了。${notes[repairId]}`);
   syncWorldFlags(state);
   return true;
 }
@@ -276,10 +277,10 @@ export function markRepair(state, repairId) {
 export function identifyPossessedTools(state) {
   const identified = [];
   const mapping = {
-    installation_wrench: ["wrench_identified", "安装扳手：母钟原设计的紧急制动扳手，可安全断开主擒纵，而不是锁死主轮。"],
-    silver_tuning_fork: ["fork_identified", "银色音叉：第七锤的专用校准器。"],
-    spare_lens: ["lens_identified", "双槽备用镜片：灯塔的双路维护镜，可同时建立主、备用光路。"],
-    flashlight: ["flashlight_identified", "防水手电：普通洞穴照明工具，没有协议用途。"],
+    installation_wrench: ["wrench_identified", "看柄上的三角口。主钟的紧急制动扳手，能把擒纵器脱开。"],
+    silver_tuning_fork: ["fork_identified", "这里刻着 VII。校准礼拜堂第七锤，得用这支音叉。"],
+    spare_lens: ["lens_identified", "灯塔的双路镜。主光照航道，副光留给维修用。"],
+    flashlight: ["flashlight_identified", "港务处的防水手电。清单上写着，进洞用。"],
   };
   Object.entries(mapping).forEach(([itemId, [flag, text]]) => {
     if (hasItem(state, itemId) && !state.flags[flag]) {
@@ -293,63 +294,69 @@ export function identifyPossessedTools(state) {
 
 export function getNpcActions(npcId, state) {
   if (npcId === 'ada') {
-    const actions = [{ id: 'ask_work', label: '问她现在能记住什么' }];
+    const actions = [{ id: 'ask_work', label: '你还记得以前的事吗？' }];
     const recordReady = state.knowledge.ada_identity && state.evidence.master_ar_record && state.evidence.chapel_ar_log;
     const residenceReady = state.knowledge.ada_residence_anchor && hasItem(state, 'unnumbered_key');
     const faceReady = state.knowledge.portrait_face_anchor && hasItem(state, 'unfinished_portrait');
-    if (recordReady && !state.flags.ada_name_anchored) actions.push({ id: 'anchor_ada_name', label: '用两份 A.R. 记录确认她的姓名' });
-    if (residenceReady && !state.flags.ada_residence_anchored) actions.push({ id: 'anchor_ada_residence', label: '用七号房钥匙确认她的住处' });
-    if (recordReady && !state.flags.ada_duty_anchored) actions.push({ id: 'anchor_ada_duty', label: '用中央校准记录确认她的职责' });
-    if (faceReady && !state.flags.ada_face_anchored) actions.push({ id: 'anchor_ada_face', label: '让她认领底片中的面孔' });
-    actions.push({ id: 'ask_ada_truth', label: '问她镇子为什么需要第七位见证人' });
+    if (recordReady && !state.flags.ada_name_anchored) actions.push({ id: 'anchor_ada_name', label: '这两个签名，认得吗？' });
+    if (residenceReady && !state.flags.ada_residence_anchored) actions.push({ id: 'anchor_ada_residence', label: '给她看旅店的钥匙' });
+    if (recordReady && !state.flags.ada_duty_anchored) actions.push({ id: 'anchor_ada_duty', label: '指给她看校准员那一栏' });
+    if (faceReady && !state.flags.ada_face_anchored) actions.push({ id: 'anchor_ada_face', label: '把照片翻过来，递给她' });
+    actions.push({ id: 'ask_ada_truth', label: '地下室怎么会空着一个位置？' });
     return actions;
   }
-  const actions = [{ id: "ask_work", label: "询问今天的工作"  }];
+  const opener = {
+    dorothea:"送来的维修单放哪儿了？",
+    arthur:state.repairs.master?"塔底下那道门呢？":"齿轮该怎么装？",
+    beatrice:state.repairs.chapel?"六下都齐了吧？":"第四声怎么没了？",
+    conrad:state.repairs.tide?"这回水线对了吧？":"潮汐盘怎么调？",
+    elias:"这种底片要怎么洗？",florence:"只有名字的缩写，能查到人吗？"
+  };
+  const actions = [{ id: "ask_work", label: opener[npcId] || "在忙什么？" }];
   if (npcId === "dorothea") {
-    actions.push({ id: "ask_rooms", label: "问登记簿为什么跳过七号房" });
+    actions.push({ id: "ask_rooms", label: "六号房隔壁怎么就到八号了？" });
     if (hasItem(state, "room7_tag") && state.evidence.ledger_gap && !hasItem(state, "unnumbered_key")) actions.push({ id: "exchange_room7_key", label: "把七号房钥匙牌放在柜台上" });
   }
   if (npcId === "arthur") {
-    if (state.repairs.master && !state.evidence.master_ar_record) actions.push({ id: "ask_master_record", label: "请他解释七信号控制台" });
+    if (state.repairs.master && !state.evidence.master_ar_record) actions.push({ id: "ask_master_record", label: "滚筒上的 A.R. 是谁？" });
     if (state.repairs.master && state.evidence.brake_interface && state.flags.wrench_identified && hasItem(state, "installation_wrench") && !state.flags.arthur_stops_clock) {
-      actions.push({ id: "commit_stop_clock", label: "用接口和扳手证明：必须由他亲手停钟" });
+      actions.push({ id: "commit_stop_clock", label: "这把扳手正好合适。你来停钟，行吗？" });
     }
   }
   if (npcId === "beatrice") {
-    if (state.repairs.chapel) actions.push({ id: "ask_six_bells", label: "问第七锤为什么独立存在" });
+    if (state.repairs.chapel) actions.push({ id: "ask_six_bells", label: "楼上的钟锤，什么时候敲？" });
     if (state.repairs.chapel && state.evidence.master_ar_record && state.flags.fork_identified && hasItem(state, "silver_tuning_fork") && !state.flags.beatrice_rings_seventh) {
-      actions.push({ id: "commit_seventh_bell", label: "出示记录与音叉，说明七声是机械终止确认，请她执行" });
+      actions.push({ id: "commit_seventh_bell", label: "给她看记录和音叉，请她敲第七声" });
     }
   }
   if (npcId === "conrad") {
-    if (state.repairs.tide && !hasItem(state, "flashlight")) actions.push({ id: "receive_flashlight", label: "问最低潮时露出的维护洞穴" });
+    if (state.repairs.tide && !hasItem(state, "flashlight")) actions.push({ id: "receive_flashlight", label: "退潮以后，能进灯塔下的洞吗？" });
     if (state.flags.lens_identified && state.evidence.chapel_ar_log && hasItem(state, "spare_lens")) {
-      if (!state.flags.light_route_chapel_square) actions.push({ id: "route_surface_light", label: "出示双路镜与安装记录，说明副光不熄主航道，请他导向礼拜堂与广场" });
-      if (state.evidence.inn_roof_reflector && hasItem(state, "spare_lens") && !state.flags.light_route_inn_studio) actions.push({ id: "route_darkroom_light", label: "出示双路镜与屋顶光路图，说明副光不熄主航道，请他导向照相馆西墙" });
+      if (!state.flags.light_route_chapel_square) actions.push({ id: "route_surface_light", label: "摊开安装图，请他把副光引到广场" });
+      if (state.evidence.inn_roof_reflector && hasItem(state, "spare_lens") && !state.flags.light_route_inn_studio) actions.push({ id: "route_darkroom_light", label: "照着屋顶图，把副光转向照相馆" });
     }
   }
   if (npcId === "elias" && hasItem(state, "cave_negative") && !state.photos.unfinished_portrait) {
-    actions.push({ id: "develop_cave_negative", label: "请他显影洞穴里找到的底片" });
+    actions.push({ id: "develop_cave_negative", label: "这卷底片泡过水，还能洗吗？" });
   }
   if (npcId === "florence") {
     const toolActions = [
-      ["identify_wrench", "installation_wrench", "wrench_identified", "把安装扳手放到索引卡旁鉴定"],
-      ["identify_fork", "silver_tuning_fork", "fork_identified", "把银色音叉放到索引卡旁鉴定"],
-      ["identify_lens", "spare_lens", "lens_identified", "把双槽备用镜放到索引卡旁鉴定"],
-      ["identify_flashlight", "flashlight", "flashlight_identified", "把防水手电放到索引卡旁鉴定"],
+      ["identify_wrench", "installation_wrench", "wrench_identified", "这把扳手的缺口有什么用？"],
+      ["identify_fork", "silver_tuning_fork", "fork_identified", "帮我看看这支银音叉。"],
+      ["identify_lens", "spare_lens", "lens_identified", "这镜片怎么有两道槽？"],
+      ["identify_flashlight", "flashlight", "flashlight_identified", "这手电有什么特别的？"],
     ];
     toolActions.forEach(([actionId, itemId, flagId, label]) => {
       if (hasItem(state, itemId) && !state.flags[flagId]) actions.push({ id: actionId, label });
     });
     if (state.evidence.master_ar_record && state.evidence.chapel_ar_log && !state.flags.ar_records_compared && !state.knowledge.ada_identity) {
-      actions.push({ id: "compare_ar_records", label: "把两份 A.R. 原件放在桌上核验" });
+      actions.push({ id: "compare_ar_records", label: "这两个 A.R. 是同一个人吗？" });
     }
     if (state.evidence.master_ar_record && state.evidence.chapel_ar_log && state.photos.unfinished_portrait && !state.knowledge.ada_identity) {
-      actions.push({ id: "cross_reference_ada", label: "把两份 A.R. 记录和残缺肖像并排核验" });
+      actions.push({ id: "cross_reference_ada", label: "把肖像和两份签名摆在一起" });
     }
-    if (!state.evidence.inn_roof_reflector || !state.knowledge.return_exposure) actions.push({ id: "research_return_exposure", label: "查找“回返曝光”和旅店屋顶光路" });
+    if (!state.evidence.inn_roof_reflector || !state.knowledge.return_exposure) actions.push({ id: "research_return_exposure", label: "查查“回返曝光”和旅店屋顶的镜子" });
   }
-  if (npcId === "ada") actions.push({ id: "ask_ada_truth", label: "问她镇子为什么需要第七位见证人" });
   return actions;
 }
 
@@ -358,95 +365,94 @@ export function applyNpcAction(npcId, actionId, state) {
     const answer = { speaker: 'ada', text: '', puzzle: null };
     if (actionId === 'ask_work') {
       answer.text = state.flags.ada_duty_anchored
-        ? '我是中央校准员，负责让光、节拍和钟声共同确认一天结束。我的记录被删除后，这项确认就再也无法完整发生。'
-        : '我记得自己在这里工作过，也记得母钟、礼拜堂和灯塔，可职位和具体职责都断开了。现在我不能替缺失的记录补答案。';
+        ? '我得等灯塔的光照到广场，主钟停稳，最后一声也敲过，才能在当天的记录上签字。少了我的签名，这一天就算没过完。'
+        : '我记得每晚都要等。先看灯塔，再听钟……等到最后，我该做什么来着？';
     }
     else if (actionId === 'anchor_ada_name' && state.knowledge.ada_identity && state.evidence.master_ar_record && state.evidence.chapel_ar_log) {
       state.flags.ada_name_anchored = true;
-      answer.text = 'Ada Rowan。不是缩写，也不是档案员补出的猜测。那是我在两份独立维修记录上写下的名字。';
-      addJournal(state, 'identity', '身份锚点 1/4：两份独立 A.R. 记录共同确认 Ada Rowan 的姓名。');
+      answer.text = '这个 R 的尾巴总蹭到下一行。我写字一直这样。艾达……艾达·罗文。';
+      addJournal(state, 'identity', '她认出了两个签名。艾达·罗文。');
     } else if (actionId === 'anchor_ada_residence' && state.knowledge.ada_residence_anchor && hasItem(state, 'unnumbered_key')) {
       state.flags.ada_residence_anchored = true;
-      answer.text = '七号房。窗框朝湖，夜里主钟的影子会落到床尾。钥匙磨损的位置，是我每天握住它留下的。';
-      addJournal(state, 'identity', '身份锚点 2/4：七号房缺失登记、钥匙牌与无编号钥匙共同确认 Ada 的住处。');
+      answer.text = '七号房。窗户朝湖，夜里钟楼的影子正好落到床尾。这道凹痕……我的拇指刚好放得下。';
+      addJournal(state, 'identity', '她记得七号房的窗户朝湖，连钥匙上的凹痕也认得。');
     } else if (actionId === 'anchor_ada_duty' && state.knowledge.ada_identity && state.evidence.master_ar_record && state.evidence.chapel_ar_log) {
       state.flags.ada_duty_anchored = true;
-      answer.text = '中央校准员，第七见证人。我不负责让时间倒退；我负责确认七个人都能一起继续。';
-      addJournal(state, 'identity', '身份锚点 3/4：主钟与礼拜堂记录共同确认 Ada 的职责。');
+      answer.text = '中央校准员。每天别人签完，我在第七格签。签之前得数一数，人是不是都到齐了。';
+      addJournal(state, 'identity', '她在第七格签字，负责最后一次校准。');
     } else if (actionId === 'anchor_ada_face' && state.knowledge.portrait_face_anchor && hasItem(state, 'unfinished_portrait')) {
       state.flags.ada_face_anchored = true;
-      answer.text = '底片里站在主钟前的人是我。请保留重影——那不是瑕疵，是每一次被删除后仍然留下的边缘。';
-      addJournal(state, 'identity', '身份锚点 4/4：洞穴底片与 Ada 的亲自认领共同确认她的面孔。');
+      answer.text = '主钟前面那个是我。旁边那圈淡淡的影子也留着吧。每次他们把我擦掉，总会剩下一点。';
+      addJournal(state, 'identity', '她指着照片里的人说，那是我。');
     } else if (actionId === 'ask_ada_truth') {
       const anchored = ['ada_name_anchored', 'ada_residence_anchored', 'ada_duty_anchored', 'ada_face_anchored'].every((flag) => state.flags[flag]);
       answer.text = anchored
-        ? '地下协议没有坏。镇子每次都选择更容易的星期日：让六个人继续，让第七个人从共同记忆里消失。白色旋钮保留的是七个人都在场的时间。'
-        : '我能解释协议，但现在每句话都会从不完整的身份旁边滑过去。先用你真正带来的证据，让名字、住处、职责和面孔都指向我。';
-    } else answer.text = '这段记忆还没有足够的本轮证据固定。不要替我猜；把能共同核验的东西带来。';
+        ? '他们每次都拉那根红杆。六个人能过到星期天，等天一亮，谁也不记得我了。这次，能不能试试旁边那枚白旋钮？我也想去码头。'
+        : '我一想起那排相框，脑子里就空了。把签名、钥匙和照片再拿近些，让我看看。';
+    } else answer.text = '我想不起来。你手上还有什么能让我看一眼吗？';
     return answer;
   }
   const response = { speaker: npcId, text: "", puzzle: null };
   if (actionId === "ask_work") {
     const lines = {
-      arthur: "母钟里有三枚错位齿轮，三条红色标记全部朝上才算修复。维修舱下方还有旧校准设施，但入口要等三座钟都恢复才会解锁。",
-      beatrice: "礼钟本应有六声。现在第四枚擒纵销不见了，而第七锤仍锁在楼上。",
-      conrad: "先读三根系船柱的水线，再调潮汐盘。别拿猜测和湖面赌。",
-      dorothea: "早餐在炉边。三份维修单都送到了八号房——是的，一直都是八号房。",
-      elias: "我只相信能重复显影的东西。带来底片，我会查重影、反差和反射。",
-      florence: "一份记录只能证明它自己存在。要恢复一个被删掉的名字，至少需要两个独立来源和一件影像证据。",
-      ada: "你已经不是第一次走到这里。不同的是，这一次你带来的是我的完整身份，而不只是一个名字。",
+      arthur: state.repairs.master ? (state.flags.basement_open?"门开了。顺着舱里那段楼梯下去。":"三座钟都走起来，底下的门才开。") : "把三枚齿轮换回合适的槽，红线一齐朝上。底下还有道门，得等三座钟都走了才开。",
+      beatrice: state.repairs.chapel ? "齐了。楼上那枚是单挂的，平日报时用不着。" : "每天敲六下，今天偏偏漏了第四下。擒纵销掉了，兴许滚到长椅底下去了。",
+      conrad: state.repairs.tide ? "嗯。从左到右，低、中、高。总算能拿它看潮了。" : "桩子上一圈深色的就是水印。照着三根桩，挨个儿调盘上的环。",
+      dorothea: "昨晚就搁你书桌上了，三张，一张没少。你收好，别跟房费单子弄混了。",
+      elias: "有底片就能试试。先看看有没有重影，拉开反差，最后再处理湖面那道反光。",
+      florence: "同名同姓的都能装满一抽屉。只有缩写的话，得找两处签名。能再找张照片就更好。",
     };
     response.text = lines[npcId] || "他正在完成自己的日常工作。";
   } else if (npcId === "dorothea" && actionId === "ask_rooms") {
-    response.text = state.evidence.ledger_gap
-      ? "我看见那道缺口。可若真有七号房，为什么我会连铺床的习惯都想不起来？拿一件属于那间房的东西给我。"
-      : "登记簿在柜台上。请先亲眼看那一页；我不想用你的说法替代它。";
+    response.text = state.flags.room7_key_verified ? "那把钥匙是七号房的。楼上那堵墙，我可真说不清了。" : state.evidence.ledger_gap
+      ? "我铺了这么多年的床，怎么就想不起七号那张呢……你要是见着房牌，拿回来给我瞧瞧。"
+      : "六号隔壁？那儿一直是堵墙呀。你翻翻柜台上那本簿子。";
   } else if (npcId === "dorothea" && actionId === "exchange_room7_key" && hasItem(state, "room7_tag") && state.evidence.ledger_gap) {
     addItem(state, "unnumbered_key");
     state.flags.room7_key_verified = true;
-    learn(state, "ada_residence_anchor", "七号钥匙牌与旅店缺失登记行共同证明：被删去的人住在七号房。多萝西娅交出了无编号钥匙。");
-    response.text = "这块铜牌的磨损……我记得每天擦过它。柜台后的钥匙不是‘没有房间’，是我们把号码忘了。你拿去吧。";
+    learn(state, "ada_residence_anchor", "铜牌的缺口正好对得上。多萝西娅把七号房钥匙给了我。");
+    response.text = "这块铜牌……边角都是我擦亮的。你看，跟这把钥匙严丝合缝。收好，别再把它弄丢了。";
   } else if (npcId === "arthur" && actionId === "ask_master_record") {
     addEvidence(state, "master_ar_record", "从修复后的主钟控制台抄下 A.R. 记录：七次连续击发确认终止。");
-    response.text = "记录写的是“A.R.：七次连续击发确认终止”。它能证明七声是机械终止信号；A.R. 是谁、七路接口对应什么，这份记录本身不能确认。";
+    response.text = "我也没认出这笔迹。下面这行倒看得清，连敲七次，机器才会停。记下来吧。";
   } else if (npcId === "arthur" && actionId === "commit_stop_clock" && state.repairs.master && state.evidence.brake_interface && state.flags.wrench_identified && hasItem(state, "installation_wrench")) {
     state.flags.arthur_stops_clock = true;
     state.flags.clock_stop_minute=state.minute;
     state.flags.counterweight_raised = true;
-    addJournal(state, "commitment", "阿瑟确认紧急制动接口并亲手停下主钟；西侧配重随之升起。");
-    response.text = "接口、档案型号和扳手都对得上。它会断开主擒纵，不是锁死主轮；安全操作由我负责。到时候由我停钟。西侧配重现在会保持升起。";
+    addJournal(state, "commitment", "阿瑟停了主钟，西边的配重升起来了。");
+    response.text = "三角口，没错。退后点，我来。……好，擒纵器脱开了。听见没？西边的配重上去了。";
   } else if (npcId === "beatrice" && actionId === "ask_six_bells") {
-    response.text = "六声用于日常报时。第七锤不参与普通报时，旧规只把它当作送终禁忌；我没有证据证明它真正用于什么。";
+    response.text = state.flags.beatrice_rings_seventh ? "等机器的信号。你放心，我记得。" : "平日报时只敲六下。教我敲钟的人说过，听见第七声，就该有人走了。";
   } else if (npcId === "beatrice" && actionId === "commit_seventh_bell" && state.repairs.chapel && state.evidence.master_ar_record && state.flags.fork_identified && hasItem(state, "silver_tuning_fork")) {
     state.flags.beatrice_rings_seventh = true;
-    addJournal(state, "commitment", "贝娅特丽斯核验终止记录与银音叉，答应在协议启动时敲响第七声。");
-    response.text = "终止记录与校准器相符。我不喜欢这个答案，但我会亲手完成第七声，确保没有别人替我承担这项不可逆的决定。";
+    addJournal(state, "commitment", "贝娅特丽斯答应亲手敲第七声。");
+    response.text = "原来要停的是机器……把音叉给我吧。第七声我来敲。";
   } else if (npcId === "conrad" && actionId === "receive_flashlight" && state.repairs.tide) {
     addItem(state, "flashlight");
     learn(state, "low_tide_cave_known", "潮汐钟修复后，康拉德确认凌晨 02:00–03:00 港口东侧露出维护洞穴，并交出防水手电。");
-    response.text = "潮汐盘现在可信了。02:00 到 03:00，灯塔脚下会露出旧维护洞。带上这支手电，潮回来前别在入口磨蹭。";
+    response.text = "凌晨两点进去，三点水就回来了。洞在灯塔底下。这手电防水，拿着。";
   } else if (npcId === "conrad" && actionId === "route_surface_light" && state.flags.lens_identified && state.evidence.chapel_ar_log && hasItem(state, "spare_lens")) {
     state.flags.light_route_chapel_square = true;
     state.flags.light_route_inn_studio = false;
     state.flags.conrad_routes_light = true;
-    addJournal(state, "commitment", "康拉德按 A.R. 安装记录建立灯塔→礼拜堂→广场的主光路。");
-    response.text = "记录、镜片和视线都吻合。主航道光保持不变；维修副光会经过礼拜堂反射器，再落到广场。";
+    addJournal(state, "commitment", "康拉德把副光引到礼拜堂，经屋顶折回广场。");
+    response.text = "航道灯照旧亮着。我把副光往上抬一点……成了，顺着礼拜堂屋顶，正好照到广场。";
   } else if (npcId === "conrad" && actionId === "route_darkroom_light" && state.flags.lens_identified && state.evidence.inn_roof_reflector && hasItem(state, "spare_lens")) {
     state.flags.light_route_inn_studio = true;
     state.flags.light_route_chapel_square = false;
     state.flags.conrad_routes_light = false;
-    addJournal(state, "commitment", "康拉德用双路镜建立灯塔→旅店屋顶→照相馆西墙的备用光路。");
-    response.text = "主光不动，维修副光经过旅店屋顶落到照相馆西墙。我现在把镜片锁进副槽。";
+    addJournal(state, "commitment", "副光转向旅店屋顶，落到照相馆西墙。广场暗了。");
+    response.text = "航道灯不动。只转这面小镜子。看，光从旅店屋顶拐过去，照着西墙了。";
     syncWorldFlags(state);
   } else if (npcId === "elias" && actionId === "develop_cave_negative" && hasItem(state, "cave_negative")) {
     response.puzzle = "photo";
-    response.text = "可以显影。但别急着猜人名：先查重影，再拉反差，最后确认湖面反射。三步次序错了，乳剂只会变成你想看见的样子。";
+    response.text = "还能救。先查重影，再拉反差。湖面反光留到最后，别把人脸也给洗没了。";
   } else if (npcId === "florence" && actionId.startsWith("identify_")) {
     const toolActions = {
-      identify_wrench: ["installation_wrench", "wrench_identified", "安装扳手：母钟原设计的紧急制动扳手，可安全断开主擒纵，而不是锁死主轮。"],
-      identify_fork: ["silver_tuning_fork", "fork_identified", "银色音叉：第七锤的专用校准器。"],
-      identify_lens: ["spare_lens", "lens_identified", "双槽备用镜片：灯塔的双路维护镜，可分离维修副光。"],
-      identify_flashlight: ["flashlight", "flashlight_identified", "防水手电：普通洞穴照明工具，没有协议用途。"],
+      identify_wrench: ["installation_wrench", "wrench_identified", "看柄上的三角口。主钟的紧急制动扳手，能把擒纵器脱开。"],
+      identify_fork: ["silver_tuning_fork", "fork_identified", "这里刻着 VII。校准礼拜堂第七锤，得用这支音叉。"],
+      identify_lens: ["spare_lens", "lens_identified", "找到了，灯塔用的双路镜。多出来的那道槽能分出一束维修用的光。"],
+      identify_flashlight: ["flashlight", "flashlight_identified", "港务处的防水手电。清单上写着，进洞用。"],
     };
     const [itemId, flagId, text] = toolActions[actionId] || [];
     if (itemId && hasItem(state, itemId) && !state.flags[flagId]) {
@@ -456,18 +462,16 @@ export function applyNpcAction(npcId, actionId, state) {
     }
   } else if (npcId === "florence" && actionId === "compare_ar_records" && state.evidence.master_ar_record && state.evidence.chapel_ar_log) {
     state.flags.ar_records_compared = true;
-    addJournal(state, "evidence", "弗洛伦斯核验两份本轮 A.R. 原件：来源彼此独立，签署者相同；交叉核验仍缺一件影像证据。");
-    response.text = "两份都是本轮原件，纸张来源和登记位置彼此独立，签名栏却都是 A.R.。这足以确认同一个人参与了主钟和礼拜堂安装，但还不足以补全姓名；交叉核验台还缺一件影像证据。";
+    addJournal(state, "evidence", "两处 A.R. 是同一个人的笔迹。还差一张照片。");
+    response.text = "一份从主钟塔来，一份从礼拜堂来。你瞧，两个 R 收笔都往下拖。一个人签的。手里有照片吗？我可以对着旧名册找。";
   } else if (npcId === "florence" && actionId === "cross_reference_ada" && state.evidence.master_ar_record && state.evidence.chapel_ar_log && state.photos.unfinished_portrait) {
     state.flags.ar_records_compared = true;
-    learn(state, "ada_identity", "两份 A.R. 维修记录与残缺肖像交叉核验：Ada Rowan，中央校准员，第七见证人。");
-    response.text = "两个独立地点都由 A.R. 签字，肖像背面残留的字母位置一致。旧雇员索引补全为 Ada Rowan——中央校准员，第七席。现在这是结论，不是猜测。";
+    learn(state, "ada_identity", "旧名册里找到了艾达·罗文。中央校准员，第七位见证人。");
+    response.text = "照片翻过来，对，就是这两个字母。名册第七行，Ada Rowan，艾达·罗文。她是镇上的中央校准员。";
   } else if (npcId === "florence" && actionId === "research_return_exposure") {
     addEvidence(state, "inn_roof_reflector", "档案图纸证明旅店屋顶反射器可把备用光导向照相馆西墙。");
     learn(state, "return_exposure", "档案称回返曝光会重新投射最后一次有效记录，但没有说明记录的范围。");
-    response.text = "档案把那种白光称为“回返曝光”：它会重新投射最后一次有效记录。这里没有说明“记录”指钟表读数、人员名单，还是整个镇子的状态。附图还标出旅店屋顶的维护反射器，它能照到照相馆西墙。";
-  } else if (npcId === "ada" && actionId === "ask_ada_truth") {
-    response.text = "地下协议不是坏掉了。镇子每次都按设计选择一个更容易的星期日：让六个人继续，让第七个人从所有共同记忆里消失。白色旋钮保留的是七个人都在场的时间。";
+    response.text = "“回返曝光，重放最后一次有效记录。”写到这儿就没了。倒是夹了张图，你看，旅店屋顶那面镜子，正对照相馆西墙。";
   }
   return response;
 }
@@ -476,7 +480,7 @@ export function completePhotoDevelopment(state) {
   if (!hasItem(state, "cave_negative") || state.photos.unfinished_portrait) return false;
   state.photos.unfinished_portrait = true;
   addItem(state, "unfinished_portrait");
-  learn(state, "portrait_face_anchor", "洞穴底片经过重影、反差、反射三步显影，得到一张带有 A.R. 缩写的未完成肖像。面孔可以作为身份定影锚点。");
+  learn(state, "portrait_face_anchor", "底片洗出来了。主钟前站着一个人，相纸上能辨出“A.R.”。");
   return true;
 }
 
@@ -495,7 +499,7 @@ export function completeIdentityFixing(state) {
   if (!ready || state.photos.fixed_portrait) return false;
   state.photos.fixed_portrait = true;
   addItem(state, "fixed_portrait");
-  learn(state, "ada_fixed", "姓名、住处、职责和面孔四个身份锚点完成定影：Ada Rowan 的第七见证肖像不再随循环褪色。");
+  learn(state, "ada_fixed", "艾达的照片定好了。就算再回到星期六，照片也能留下。");
   syncNpcSchedules(state);
   return true;
 }
@@ -515,9 +519,9 @@ export function surfaceProtocolReady(state) {
 
 export function describeMissingIdentityAnchors(state) {
   return [
-    [state.flags.ada_name_anchored, '姓名：让 Ada 核验两份独立 A.R. 记录'],
-    [state.flags.ada_residence_anchored, '住处：让 Ada 核验七号房登记链与无编号钥匙'],
-    [state.flags.ada_duty_anchored, '职责：让 Ada 核验中央校准员与第七见证职责'],
-    [state.flags.ada_face_anchored, '面孔：让 Ada 亲自认领显影底片中的面孔'],
+    [state.flags.ada_name_anchored, '姓名　请她辨认两份签名'],
+    [state.flags.ada_residence_anchored, '住处　给她看七号房钥匙'],
+    [state.flags.ada_duty_anchored, '职责　给她看校准记录'],
+    [state.flags.ada_face_anchored, '面孔　把洗好的肖像递给她'],
   ].filter(([ok]) => !ok).map(([, label]) => label);
 }

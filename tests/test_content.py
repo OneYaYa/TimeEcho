@@ -82,8 +82,14 @@ class ContentContractTests(unittest.TestCase):
     def test_world_interactions_do_not_bypass_npc_evidence_handoffs(self):
         game_js = (ROOT / "js" / "game.js").read_text(encoding="utf-8")
         self.assertNotIn("identifyPossessedTools", game_js)
-        self.assertIn("索引卡不能自己检查你的背包", game_js)
-        self.assertIn("把实物交给埃利亚斯并明确请求显影", game_js)
+        # Check that these inspect handlers only direct the player to the
+        # resident. The browser regression suite also exercises both gates.
+        for item, resident in (("tool_identification_cards", "弗洛伦斯"),
+                               ("development_bench", "埃利亚斯")):
+            handler = game_js.split(f'id === "{item}"', 1)[1].split("} else if", 1)[0]
+            self.assertIn(resident, handler)
+            self.assertNotIn("applyNpcAction(", handler)
+            self.assertNotIn("openPuzzle(", handler)
 
     def test_browser_npc_rules_keep_script_knowledge_boundaries(self):
         game_js = (ROOT / "js" / "game.js").read_text(encoding="utf-8")
@@ -91,7 +97,10 @@ class ContentContractTests(unittest.TestCase):
         ai_js = (ROOT / "js" / "ai.js").read_text(encoding="utf-8")
         self.assertIn("isAssertiveTurn(turn)", game_js)
         self.assertIn("id: adaDutyUnknown ? 'hidden_figure' : npc.id", game_js)
-        self.assertIn("主航道光保持不变；维修副光", simulation_js)
+        for action in ("route_surface_light", "route_darkroom_light"):
+            branch = simulation_js.split(f'actionId === "{action}"', 1)[1].split("} else if", 1)[0]
+            self.assertIn("航道灯", branch)
+            self.assertIn("lens_identified", branch)
         self.assertNotIn("六声报时，第七声结束一项记录", ai_js)
         self.assertIn("collectFacts(npc?.knowledge?.public", ai_js)
 

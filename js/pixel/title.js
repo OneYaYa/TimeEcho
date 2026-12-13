@@ -75,12 +75,13 @@ export function titleScene(ui){
     for(const [x,y,k] of particles){
       const v=Math.sin(t*1.7+k*9);
       if(v<0)continue;
-      c.globalAlpha=v*.92;
+      c.globalAlpha=v*v*.82;
       if(y<128)star(c,x,y,k>5?2:1,'#fff6ca');
       if(y>305&&x>277&&x<460&&y<379)box(c,x+Math.sin(t+k)*7,y,1+k*1.2,1,'#ffcd90');
       if(y>170&&k>2.5){
         const a=(x+t*(3+k))%800,b=(y+460-(t*5%460))%460;
-        c.globalAlpha*=.82;star(c,a,b,k>5.8?3:1,'#ffc770');
+        c.globalAlpha*=.72*Math.min(1,a/24,(800-a)/24,b/24,(460-b)/24);
+        star(c,a,b,k>5.8?2:1,'#ffc770');
       }
     }
     c.globalAlpha=1;

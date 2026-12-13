@@ -1,4 +1,5 @@
 import { clamp, distance, hashString, rectanglesOverlap } from "./utils.js";
+import { available } from "./pixel/markers.js";
 import { requirementsMet } from "./simulation.js";
 
 const WIDTH = 768;
@@ -314,7 +315,7 @@ export function nearby(state,scene,content){
     if(d<=62)options.push({type:'npc',id:profile.id,value:{profile,state:n},distance:d,label:'与'+name+'交谈',priority:0});
   }
   for(const p of scene.landmarks){
-    if(!p.interactive)continue;
+    if(!available(p,state))continue;
     const d=pointToRectDistance(state.player,p);
     if(d<=(scene.layout?.range||52))options.push({type:'landmark',id:p.id,value:p,distance:d,label:p.label,priority:1});
   }
@@ -372,7 +373,7 @@ export function nearestLandmark(state, scene, maxDistance = 48, content = null) 
   const landmarks = scene.landmarks || [];
   landmarks.forEach((landmark) => {
     if (itemPlaceId(landmark, scene.id) !== scenePlaceId(state)) return;
-    if (!landmark.interactive) return;
+    if (!available(landmark,state)) return;
     const currentDistance = pointToRectDistance(state.player, pointRect(landmark, 24));
     if (currentDistance < best) {
       best = currentDistance;

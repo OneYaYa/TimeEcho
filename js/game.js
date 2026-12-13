@@ -126,9 +126,9 @@ function beatriceRefusal(message, recentDialogue) {
   const status = beatriceCommitStatus(message, recentDialogue);
   if (!status.requested || status.ready) return null;
   if (status.recordPresented && status.forkPresented) {
-    return "东西我看过了，但你还没说明最重要的一点：为什么连续七次机械钟声代表终止确认？在这之前，我不会碰第七锤。";
+    return "音叉和记录我看过了。可你得先告诉我，连敲七次，是要让什么停下来？";
   }
-  return "我不能答应。第七声不属于日常报时，也不在礼拜堂现行仪式中。先让我看过 A.R. 终止记录和鉴定过的银音叉，再说明为什么那一声是机械终止确认，而不是送终仪式。";
+  return "从小就有人告诫我，第七声是送终的。你说它另有用处，能把主钟的记录和那支银音叉拿来给我看吗？";
 }
 
 function authoredFreeDialogueReply(npcId, state, message, recentDialogue) {
@@ -138,40 +138,40 @@ function authoredFreeDialogueReply(npcId, state, message, recentDialogue) {
   const statesPossession = hasAny(["我有", "我带着", "我带了", "我这里有", "在我背包", "我拿到了"]);
 
   if(npcId==="dorothea"&&hasAny(["登记簿","扳手"])&&hasAny(["在哪","哪里","哪儿","去哪找"])){
-    return "工具和登记簿都在柜台上。";
+    return hasItem(state,"installation_wrench")?"簿子就在柜台上。扳手你拿过了，摸摸你的工具袋。":"都在楼下柜台上。簿子压在左边，扳手搁右边。";
   }
   if (statesPossession) {
     if (npcId === "dorothea" && hasAny(["七号房钥匙牌", "七号钥匙牌", "七号铜牌"])) {
-      return "让我看看。把铜牌放到柜台上，我会拿它和无编号钥匙的磨损、登记簿缺行一起核对。";
+      return state.flags.room7_key_verified?"嗯，钥匙已经交给你了。":"放到柜台上吧。咱们一起翻翻登记簿。";
     }
     if (npcId === "arthur" && current.includes("扳手")) {
-      return "把扳手放到地下室制动接口旁。我会核对型号、接口和档案说明；若三者吻合，停钟由我执行。";
+      return "先请档案馆查查型号。再看地下室那个三角口，合得上我来停。";
     }
     if (npcId === "beatrice" && hasAny(["终止记录", "音叉", "校准器"])) {
-      return "把记录和音叉都放到钟锤底座旁。我会核对，但你还必须说明连续七次机械钟声为什么代表终止确认。";
+      return "拿近些。还有，那七声究竟是给谁听的？";
     }
     if (npcId === "conrad" && hasAny(["透镜", "镜片", "安装日志", "光路图"])) {
-      return "把镜片和对应路线记录摊开。我要看到接收点、最终落点，还要确认维修副光不会熄灭主航道。";
+      return "把镜片和图纸摊开。光从哪儿拐，落在哪儿？航道上可不能断了灯。";
     }
     if (npcId === "elias" && hasAny(["底片", "胶片"])) {
-      return "把底片放到工作台上。我先看乳剂是否受潮、有没有重影，再决定怎么显影。";
+      return "先别碰药水。捏着边，放到台子上，让我看看受潮没有。";
     }
     if (npcId === "florence" && hasAny(["工具", "扳手", "音叉", "透镜", "镜片", "手电"])) {
-      return "把你要鉴定的那一件放到索引卡旁。我只记录实际看到的实物，不读取整个背包。";
+      return "先挑一件放在索引卡旁边。我要对照上面的刻痕。";
     }
     if (npcId === "florence" && hasAny(["a.r", "ar", "主钟记录", "礼拜堂记录", "两份记录"])) {
-      return "把两份原件放到桌上并指出各自来源；我会先核对签名，再告诉你还缺什么。";
+      return "两份都摊开吧，主钟的放左边，礼拜堂的放右边。";
     }
   }
 
   if (npcId === "dorothea" && !hasItem(state, "unnumbered_key")
     && hasAny(["无编号钥匙", "没有编号的钥匙", "柜台钥匙"])
     && hasAny(["给我", "拿走", "交给我", "借我", "能不能"])) {
-    return "抱歉，我不能只凭一句请求把旅店钥匙交出去。如果你真找到了属于七号房的铜牌，把实物放到柜台上；我会和钥匙、登记簿一起核对。";
+    return "钥匙可不能随便借。你真见过七号房的铜牌？带来跟这把比比看。";
   }
   if (npcId === "arthur" && !state.flags.arthur_stops_clock
     && hasAny(["停钟", "停止母钟", "制动母钟"]) && hasAny(requestWords)) {
-    return "不行。先把档案确认过的制动扳手放到地下室接口旁，让我核对实物与接口；安全操作由我负责。";
+    return "先查扳手的型号，再看地下室的制动口。两处都对得上，我才敢停。";
   }
   if (npcId === "beatrice" && !state.flags.beatrice_rings_seventh) {
     const refusal = beatriceRefusal(message, recentDialogue);
@@ -182,43 +182,43 @@ function authoredFreeDialogueReply(npcId, state, message, recentDialogue) {
       && hasAny(requestWords);
     if (asksRoute && hasAny(["照相馆", "西墙", "旅店", "备用光"])
       && !state.flags.light_route_inn_studio) {
-      return "不行。把双路维修镜和旅店屋顶光路图拿给我，再把接收点、西墙落点以及主航道光如何保留说清楚。";
+      return "旅店那面镜子能照到西墙？图纸给我看看。还得有双路镜，航道上不能断光。";
     }
     if (asksRoute && !state.flags.light_route_chapel_square) {
-      return "不行。我要亲眼核对双路维修镜和礼拜堂安装日志，还要确认副光不会熄灭主航道，并能从礼拜堂返回广场。";
+      return "先给我看礼拜堂的安装图和双路镜。副光得折回广场，主灯还得照着航道。";
     }
   }
   if (npcId === "elias" && !state.photos.unfinished_portrait
     && hasAny(["显影", "冲洗", "处理底片"]) && hasAny(requestWords)) {
-    return "可以处理，但我得先看到那张底片本身。把它放到工作台上；我会先查受潮和重影，再决定显影步骤。";
+    return "行，底片递给我看看。泡过水的得先查重影。";
   }
   if (npcId === "florence") {
     const asksTool = hasAny(["工具", "扳手", "音叉", "镜片", "透镜", "手电"])
       && hasAny(["鉴定", "什么用途", "做什么用", "看看", "检查"]);
     if (asksTool) {
-      return "描述不能代替实物。把要鉴定的那一件放到索引卡旁；我每次只对你实际出示的物品下结论。";
+      return "放在这张卡边上吧。只差一道槽，型号就差出去好几页。";
     }
     const asksRecords = hasAny(["a.r", "ar", "两份记录", "主钟记录", "礼拜堂记录"])
       && hasAny(["核验", "对照", "比对", "帮我查", "确认"]);
     if (asksRecords && !state.knowledge.ada_identity) {
-      return "我可以核验，但持有记录不等于我已经看过原件。把主钟记录和礼拜堂记录都放到桌上；若要补全姓名，还要把未完成肖像一并出示。";
+      return "先拿主钟和礼拜堂的记录来比比签名。要查全名，最好再带张照片。";
     }
   }
   if (npcId === "ada") {
     if (!state.flags.ada_name_anchored && hasAny(["你是谁", "你叫什么", "介绍自己"])) {
-      return "我不知道。有人叫过我，可名字到这里就断了。不要替我补上；让我看能留下来的证据。";
+      return "我记得有人在楼下叫我。可他叫的是什么来着……";
     }
     if (!state.flags.ada_name_anchored && hasAny(["艾达", "ada", "罗文", "你的名字", "姓名"])) {
-      return "这个名字听起来熟悉，但熟悉不是证据。把档案恢复的姓名和两份 A.R. 原件放在我面前，让我确认那是我的签名。";
+      return "好像在哪儿听过。你说我签过两次名，能给我看看吗？";
     }
     if (!state.flags.ada_residence_anchored && hasAny(["七号房", "7号房", "你的住处", "你住"])) {
-      return "房间不是靠数字存在的。给我看钥匙、登记簿缺失行，以及七号房确实存在的证据。";
+      return "我只记得窗外有水。你手里那把钥匙，能让我摸摸吗？";
     }
     if (!state.flags.ada_duty_anchored && hasAny(["中央校准员", "第七见证人", "你的职责", "你的工作"])) {
-      return "第七只是一个空位，不是我的职责。把两份记录和档案里的第七席结论放在一起，再告诉我为什么那个位置属于我。";
+      return "我记得要在第七格签字。上头那一栏写的什么？让我看看。";
     }
     if (!state.flags.ada_face_anchored && hasAny(["你的脸", "你的面孔", "肖像里是你", "照片里是你"])) {
-      return "你说的是一个轮廓。把未完成肖像拿给我，让它和这里留下的潜影彼此核对。";
+      return "让我自己看一眼吧。把照片拿近些。";
     }
   }
   return null;
@@ -412,6 +412,7 @@ export class Game {
     this.state = createInitialState(this.content);
     this.state.cinematic = "prologue";
     this.started = true;
+    this.lastHint=null;
     this.ui.showGame();
     this.ui.update(this.state);
     this.ui.openPrologue(() => {
@@ -429,6 +430,7 @@ export class Game {
     if(raw.cinematic==='reset'||this.state.loopElapsed>=1435)this.state=resetLoop(this.state,this.content);
     settle(this.state.player,this.scene);
     this.started = true;
+    this.lastHint=null;
     this.ui.showGame();
     this.ui.update(this.state);
     this.ui.showBanner(this.scene);
@@ -448,6 +450,7 @@ export class Game {
     };
     this.state = createInitialState(this.content, persistent);
     this.started = true;
+    this.lastHint=null;
     this.ui.showGame();
     this.ui.update(this.state);
     this.save(false);
@@ -511,11 +514,11 @@ export class Game {
         running: window.__timeEchoShift === true,
       });
       this.handleWorldEvents(events);
+      this.updateInteractionHint();
       this.renderer.render(this.state, delta);
       if (now - this.lastUiUpdate > 120) {
         this.lastUiUpdate = now;
         this.ui.update(this.state);
-        this.updateInteractionHint();
       }
     }
     requestAnimationFrame(this.frame);
@@ -565,7 +568,9 @@ export class Game {
   updateInteractionHint() {
     const target=this.getInteractionTarget();
     this.renderer.targetId=target?.id;
-    this.ui.setInteraction(target);
+    const hint=target ? [target.id,target.label,target.count].join('|') : '';
+    if(this.lastHint!==hint)this.ui.setInteraction(target);
+    this.lastHint=hint;
   }
   getInteractionTarget() {
     const items=this.candidates();
@@ -607,6 +612,7 @@ export class Game {
       this.ui.update(this.state);
       this.ui.showBanner(this.scene);
       this.motionTime=performance.now();
+      this.lastHint=null;
       this.ui.setInteraction?.(null);
       this.ui.fade(false);
       this.handleWorldEvents(events);
@@ -615,12 +621,6 @@ export class Game {
   }
 
   interactLandmark(landmark) {
-    if (landmark.id === 'tool_identification_cards') {
-      this.ui.inspect('维护工具索引卡', '卡片只能提供编号与形制的比对位置。弗洛伦斯必须亲自在场，才能把本轮实物登记成可供居民采用的证据。');
-      this.ui.update(this.state);
-      this.save(false);
-      return;
-    }
     const id = landmark.id;
     const done = (title, text, extra = "") => {
       this.ui.inspect(title || landmark.label || "现场记录", text || landmark.description || "", extra);
@@ -630,40 +630,40 @@ export class Game {
     if (id === "repair_orders") {
       this.state.flags.repair_orders_read = true;
       addJournal(this.state, "order", "接受三份维修委托：主钟、礼拜堂六声钟、港口潮汐钟。");
-      done("三份维修委托", "三张纸使用不同部门的抬头，却都在 SATURDAY 06:00 同一刻签发。地图旁注标出广场、礼拜堂与港口。",
-        '<p class="pencil-note">知识锁：修复不是结局；每座钟恢复后都会让一份现场记录重新可读。</p>');
+      done("三份维修委托", "广场主钟、礼拜堂的六声钟、港口的潮汐钟。三张单子盖着不同的章，签发时间却一分不差。",
+        '<p class="pencil-note">星期六　06:00</p>');
     } else if (id === "player_journal") {
       this.ui.renderJournal(this.state);
     } else if(id==="player_bed"){
       this.state.flags.rested_in_room=true;
       const events=advanceTravel(this.state,this.content,15);
       this.handleWorldEvents(events);
-      if(!this.state.cinematic)done("八号房床铺","你只睡了半小时。炉火仍亮着，手账和定影照片都留在原处。");
+      if(!this.state.cinematic)done("八号房床铺","眯了半小时。炉子里还有火。");
     } else if(id==="player_memory_board"){
       this.ui.renderJournal(this.state,"evidence");
     } else if (id === "inn_ledger") {
-      addEvidence(this.state, "ledger_gap", "旅店登记簿在六号与八号之间缺失一整行；这道物理缺口会写进跨轮日志。");
-      done("登记簿缺失行", "墨线没有涂改，整条纸纤维被精确挖去。六号房后的走笔原本还要继续，八号房却换了一次蘸墨。不是编号错误。 ");
+      addEvidence(this.state, "ledger_gap", "旅店的登记簿少了一行，刚好夹在六号和八号之间。");
+      done("登记簿缺失行", "六号房底下有一条细缝。翻到背面，能看见整行纸都被人裁走了。");
     } else if (id === "installation_wrench_pickup") {
       if (!hasItem(this.state, "installation_wrench")) {
         addItem(this.state, "installation_wrench");
-        addJournal(this.state, "item", "多萝西娅把市政安装扳手交给你。柄端有一个三角缺口。", false);
+        addJournal(this.state, "item", "在旅店柜台拿了把扳手。柄上有个三角口。", false);
       }
-      done("安装扳手", "多萝西娅说三份维修单都允许你使用它。工具本身很普通，但柄端的三角缺口不像握柄设计。档案馆也许能鉴定用途。");
+      done("安装扳手", "柄上的三角口磨得很亮。也许能在档案馆的工具索引里查到。");
     } else if (id === "unnumbered_key_rack") {
-      done("无编号钥匙", hasItem(this.state, "unnumbered_key") ? "它已经由多萝西娅交给你，齿形并不匹配普通客房锁。" : "多萝西娅下意识挡住钥匙架。只说出“七号房”不足以让她交出钥匙；她需要看见一件属于那间房的东西。");
+      done("无编号钥匙", hasItem(this.state, "unnumbered_key") ? "那只挂钩已经空了。钥匙在我口袋里。" : "多萝西娅伸手挡了一下。“这把没挂牌子。等找回配套的铜牌，我才敢把它借出去。”");
     } else if (["square_clock_face", "master_clock_mechanism"].includes(id)) {
-      if (this.state.repairs.master) done("重新运转的主钟", "三枚红线每转一周都会同时经过十二点。第七拍仍会在机芯深处产生极轻的空响。");
+      if (this.state.repairs.master) done(this.state.flags.arthur_stops_clock?"停下的主钟":"重新运转的主钟", this.state.flags.arthur_stops_clock?"指针停在阿瑟扣下制动的那一分钟。":"三道红线每转一圈都在十二点重合。数到第七拍，里头轻轻空响了一下。");
       else this.ui.openPuzzle("master", this.state, () => { markRepair(this.state, "master"); this.audio.play("event"); this.ui.update(this.state); this.save(false); });
     } else if (id === "master_console") {
-      if (!this.state.repairs.master) done("七信号控制台", "主钟没有动力，记录滚筒无法前进。先修复三齿轮机构。");
+      if (!this.state.repairs.master) done("七信号控制台", "滚筒卡住了。得先让主钟里的三枚齿轮转起来。");
       else {
         addEvidence(this.state, "master_ar_record", "主钟控制台恢复后显示：A.R.，七次连续击发确认终止。");
-        done("A.R. 终止记录", "记录滚筒写着：A.R. / SEVEN CONSECUTIVE STRIKES CONFIRM TERMINATION。第七个信号位的铭牌已被拆除。 ");
+        done("A.R. 终止记录", "滚筒上刻着“连续击发七次，确认终止”，落款是“A.R.”。第七盏灯旁边，只剩下固定铭牌的两个螺丝孔。");
       }
     } else if (id === "silver_tuning_fork_pickup") {
       if (!hasItem(this.state, "silver_tuning_fork")) { addItem(this.state, "silver_tuning_fork"); addJournal(this.state, "item", "在主钟舱地面捡到刻着 VII 的银色音叉。", false); }
-      done("银色音叉", "它不属于主钟的标准工具组。轻敲时，钟楼方向传来几乎同频的金属共振。档案馆可以鉴定它。 ");
+      done("银色音叉", "柄上刻着 VII。轻轻一敲，礼拜堂那边也响了一下。拿去档案馆问问。");
     } else if (id === "chapel_clock_mechanism") {
       if (this.state.repairs.chapel) done("六锤擒纵机构", "六枚钟锤已经按同一节拍工作。独立的第七锤仍不在这条传动链上。 ");
       else this.ui.openPuzzle("chapel", this.state, () => { markRepair(this.state, "chapel"); this.audio.play("event"); this.ui.update(this.state); this.save(false); });
@@ -674,74 +674,75 @@ export class Game {
       done("试钟绳", this.state.repairs.chapel ? "你拉下绳索。六声铜音依次越过屋梁；第六声后，上方另有一枚钟锤轻轻晃动，却没有落下。" : "绳索带出五声完整钟响，第四拍只剩一记木制限位器的空响。 ");
     } else if (id === "chapel_install_log") {
       addEvidence(this.state, "chapel_ar_log", "礼拜堂钟楼安装记录：A.R. 将屋顶反射器的灯塔光路引向中央广场。");
-      done("礼拜堂 A.R. 安装记录", "纸边的维护孔位与主钟记录相同，但它来自完全独立的钟楼档案。路线图把灯塔、礼拜堂屋顶和广场画在一条折线上。 ");
+      done("礼拜堂 A.R. 安装记录", "纸上画了一条折线，从灯塔到礼拜堂屋顶，再折回广场。右下角签着 A.R.。");
     } else if (id === "room7_tag_pickup") {
       if (!hasItem(this.state, "room7_tag")) { addItem(this.state, "room7_tag"); addJournal(this.state, "item", "在礼拜堂钟楼地板缝里找到旅店七号房钥匙牌。", false); }
-      done("七号房钥匙牌", "铜牌边缘因长年使用变得圆滑。它足以证明七号并非你凭空猜出的房间。把它带给旅店主人。 ");
+      done("七号房钥匙牌", "拇指一蹭，铜锈底下露出一个 7。跟旅店柜台上那几块牌子一模一样。");
     } else if (id === "seventh_hammer") {
       if(hasItem(this.state,"silver_tuning_fork")&&this.state.flags.fork_identified){
         this.state.flags.seventh_hammer_calibrated=true;
-        done(landmark.label,"已鉴定的银色音叉滑入校准槽，锤架与吊绳出现同频共振。第七锤现在只等待司钟人的确认。");
-      }else done("独立第七锤", "底座没有钟绳，只有一枚音叉形校准槽。它不用于报时，而是等待另一个系统发来的“终止”信号。 ");
+        done(landmark.label,"音叉卡进凹槽。锤架和吊绳一起颤了几下。最后这声钟，得请贝娅特丽斯来敲。");
+      }else done("独立第七锤", "锤架下方有一道叉形的凹槽。主钟舱里好像有件东西，形状跟它很像。");
     } else if(id==="belfry_calibration_rope"){
       const f=this.state.flags;
       if(f.seventh_hammer_calibrated&&f.beatrice_rings_seventh){
         f.seventh_signal_ready=true;
-        done(landmark.label,"绳索拉力已传到锤轴。贝娅特丽斯接管最终落锤位置，第七声进入待命状态。");
-      }else done(landmark.label,f.seventh_hammer_calibrated?"绳索已与音叉同频，但不可逆的落锤必须由司钟人亲自确认。":"绳索带动锤架空行程，缺少与底座校准槽匹配的工具。");
+        done(landmark.label,"绳子绷紧了。贝娅特丽斯握着绳尾，等最后的信号。");
+      }else done(landmark.label,f.seventh_hammer_calibrated?"绳子绷紧了。去问问司钟人，什么时候能敲。":"拉了个空。锤架底下有个槽，得先找准配套的工具。");
     } else if (id === "spare_lens_pickup") {
       if (!hasItem(this.state, "spare_lens")) { addItem(this.state, "spare_lens"); addJournal(this.state, "item", "从港口沙滩捡到带双导轨的厚镜片。", false); }
-      done("双槽备用镜片", "镜片能同时容纳主光与备用光，但这只是你的技术判断。档案馆的维护索引才能确认它在灯塔系统里的正式用途。 ");
+      done("双槽备用镜片", "边缘有两道槽，像是能把光分成两束。去档案馆查查型号。");
     } else if (["tide_clock", "tide_test_console"].includes(id)) {
-      if (this.state.repairs.tide) done("恢复的潮汐钟", "三枚刻度环现在跟随港外低、中、高三条真实水线。盘面标出 SUNDAY 02:00–03:00 的最低潮窗口。 ");
+      if (this.state.repairs.tide) done("恢复的潮汐钟", "盘上的水线和三根桩子对上了。最低潮在星期日凌晨两点到三点。");
       else this.ui.openPuzzle("tide", this.state, () => { markRepair(this.state, "tide"); this.audio.play("event"); this.ui.update(this.state); this.save(false); });
     } else if (id.startsWith("dock_post_")) {
       done(landmark.label, landmark.description);
     } else if (id === "lighthouse_router") {
-      done("灯塔光路控制器", this.state.flags.light_route_inn_studio ? "双槽镜已锁定。主光路通向礼拜堂，备用光路经旅店屋顶落在照相馆西墙。" : "这项操作必须由灯塔看守完成。带着经过鉴定的镜片与一份可核验的安装路线和康拉德谈。 ");
+      done("灯塔光路控制器", this.state.flags.light_route_inn_studio ? "副光绕过旅店屋顶，照着银盐巷照相馆的西墙。" : "旁边贴了张字条。“调灯找康拉德。请带上查过型号的镜片和安装图。”");
     } else if (id === "cave_negative_pickup") {
-      if (!hasItem(this.state, "flashlight")) done("岩缝里的暗影", "没有定向光，你无法判断那是胶片还是湿石片。 ");
+      if (!hasItem(this.state, "flashlight")) done("岩缝里的暗影", "黑漆漆的，摸到一片又凉又滑的东西。得有支手电。");
       else {
-        if (!hasItem(this.state, "cave_negative")) { addItem(this.state, "cave_negative"); addJournal(this.state, "item", "在退潮洞穴取得受潮底片；乳剂里似乎有一名站在主钟前的人。", false); }
-        done("受潮的旧底片", "手电斜光下能看见明显重影。自己猜人脸没有意义；照相馆拥有能核查重影、反差和反射的显影台。 ");
+        if (!hasItem(this.state, "cave_negative")) { addItem(this.state, "cave_negative"); addJournal(this.state, "item", "在洞里的石缝中捡到一张底片，主钟前像是站着个人。", false); }
+        done("受潮的旧底片", "拿手电斜着照，能看见两道叠在一起的人影。埃利亚斯兴许能洗出来。");
       }
     } else if (id === "development_bench") {
-      if (!hasItem(this.state, "cave_negative") || this.state.photos.unfinished_portrait) done("三步显影台", this.state.photos.unfinished_portrait ? "那张底片已得到一张未完成肖像。面孔稳定了，身份仍不完整。" : "没有待显影的底片。埃利亚斯只处理你真正带到工作台前的胶片。 ");
-      else done("三步显影台", "底片仍在你手里。把实物交给埃利亚斯并明确请求显影；由他检查受潮与重影后，工作台才会开始三步处理。");
+      if (!hasItem(this.state, "cave_negative") || this.state.photos.unfinished_portrait) done("三步显影台", this.state.photos.unfinished_portrait ? "相纸上已经能看清那张脸了。翻过来，背面还有两个字母。" : "三个浅盘，一把竹夹。还缺一张底片。");
+      else done("三步显影台", "底片还湿着，先把它交给埃利亚斯，请他帮忙显影。");
     } else if (id === "studio_counterweight" || id === "silver_salt_wall") {
-      done(landmark.label, this.state.flags.hidden_darkroom_open ? "配重已经升起，灯塔备用光让银盐结晶显成门框；无编号钥匙可以转动暗锁。" : landmark.description);
+      done(landmark.label, this.state.flags.hidden_darkroom_open ? "配重升起来了。光照过来，墙上露出一圈门框。" : landmark.description);
     } else if (id === "cross_reference_desk") {
-      done("交叉核验台", "弗洛伦斯坚持亲自在场核验。带齐本轮主钟 A.R. 记录、钟楼 A.R. 安装记录和已经显影的残缺肖像，再与她交谈。 ");
+      done("交叉核验台", "桌上有两只压纸镇，中间空出一张照片的位置。把主钟和钟楼的记录连同肖像拿给弗洛伦斯。");
     } else if (id === "tool_identification_cards") {
-      done("维护工具索引卡", "索引卡不能自己检查你的背包。和弗洛伦斯交谈，每次把一件实物放到卡旁，她才会记录那一件的型号与用途。");
+      done("维护工具索引卡", "卡片上画着扳手柄、音叉和镜片的剖面图。把工具拿给弗洛伦斯，她会一件件帮你比对。");
     } else if (id === "return_exposure_file") {
-      done("“回返曝光”档案词条", "索引注明这里同时收录旅店屋顶维护光路图。档案内容需要由弗洛伦斯当面查阅；向她询问“回返曝光”或屋顶反射器。 ");
+      done("“回返曝光”档案词条", "目录上只剩一个题名。旁边铅笔写着“附旅店屋顶图”。问问弗洛伦斯，原件放在哪儿。");
     } else if (id === "brake_interface") {
-      addEvidence(this.state, "brake_interface", "主钟地下室的三角制动接口与安装扳手柄端吻合，但必须由维护负责人执行。");
-      done("紧急制动接口", "机械接口与安装扳手完全吻合。旁边的程序牌要求“维护负责人现场确认并执行”，因此玩家不能自己绕过阿瑟。 ");
+      addEvidence(this.state, "brake_interface", "地下室的制动口是三角形的。牌子上签着阿瑟的名字。");
+      done("紧急制动接口", "三角形的制动口，跟安装扳手柄上的缺口一样大。铜牌上写着“仅限值班维护人操作”。今天值班的是阿瑟。");
     } else if (id === "three_signal_lights") {
       const lights = [this.state.flags.conrad_routes_light, this.state.flags.arthur_stops_clock, this.state.flags.beatrice_rings_seventh];
-      done("三枚外部信号灯", `灯塔光路 ${lights[0] ? "已确认" : "未确认"}；主钟制动 ${lights[1] ? "已确认" : "未确认"}；第七终钟 ${lights[2] ? "已确认" : "未确认"}。机器要求对应居民亲自承诺，不接受玩家代按。`);
+      const labels=["灯塔 · 康拉德","主钟 · 阿瑟","第七声 · 贝娅特丽斯"];
+      done("三枚信号灯", labels.map((label,i)=>label+(lights[i]?"　亮":"　灭")).join("　／　"));
     } else if (id === "witness_slot_seven") {
-      if (this.state.flags.slot_seven_filled) done("第七见证位", "艾达·罗文的定影肖像已经稳定在槽内。七枚信号不再需要删除一个人来达成一致。 ");
+      if (this.state.flags.slot_seven_filled) done("第七见证位", "艾达的照片稳稳卡在第七格里。七个相框都满了。");
       else if (hasItem(this.state, "fixed_portrait")) {
         installAdaPortrait(this.state); this.audio.play("event");
         done("第七见证人归位", "照片滑入卡槽的一刻，第七盏灯由白转金。红色删除杆断电，右侧面板弹出一枚白色旋钮。 ");
-      } else done("空白的第七见证位", "这里需要的不是任意照片。机器要确认一个拥有姓名、住处、职责和面孔的完整见证人。 ");
+      } else done("空白的第七见证位", "七个相框，最后一个空着。下边四栏分别留给姓名、住处、职务和照片。");
     } else if (id === "identity_fixing_table") {
       if (this.state.photos.fixed_portrait) done("身份定影台", "艾达的姓名、住处、职责和面孔已经在同一张相纸上完成定影。 ");
       else this.ui.openPuzzle("identity", this.state, () => { completeIdentityFixing(this.state); this.audio.play("event"); this.ui.update(this.state); this.save(false); });
     } else if (id === "ada_voice") {
-      done("相纸背后的声音", this.state.photos.fixed_portrait ? "“别把我当成一个秘密结局。我只是本来就住在这里的人。”" : "红灯闪烁时，空白相纸背后传来一句不完整的话：“不要只带着我的……名字……”");
+      done("相纸背后的声音", this.state.photos.fixed_portrait ? "“这张能给我吗？我想把它挂回房里。”" : "红灯闪烁时，空白相纸背后传来一句不完整的话：“不要只带着我的……名字……”");
     } else if (id === "red_erase_lever") {
-      if (this.state.flags.slot_seven_filled) done("失去电源的红色删除杆", "第七见证记录已经恢复，机器不再允许用缺席完成终止。 ");
+      if (this.state.flags.slot_seven_filled) done("失去电源的红色删除杆", "拉杆松垮垮的，背后的电线已经断开。");
       else if (surfaceProtocolReady(this.state)) this.finishEnding("surface");
       else done("红色删除杆", "它仍被三枚外部信号锁住。康拉德、阿瑟和贝娅特丽斯必须分别确认光路、停钟与第七声。 ");
     } else if (id === "white_continue_knob") {
       if (this.state.flags.slot_seven_filled) this.finishEnding("true");
-      else done("面板下的圆形轮廓", "金属板没有接缝。只有补回第七见证记录，内部解锁机构才可能推出这枚旋钮。 ");
+      else done("面板下的圆形轮廓", "面板上有个圆印，细线从这里一直连到第七个相框。");
     } else {
-      done(landmark.label || "现场记录", landmark.description || "没有发现可验证的新线索。 ");
+      done(landmark.label || "现场记录", landmark.description || "没看出别的。");
     }
     syncWorldFlags(this.state);
   }
@@ -757,8 +758,9 @@ export class Game {
     };
     const onAction = action => {
       if(!getNpcActions(npc.id,this.state).some(choice=>choice.id===action.id))return;
+      this.ui.appendMessage("你",action.label,true);
       const result=applyNpcAction(npc.id,action.id,this.state);
-      const speaker=npc.id==="ada"&&!this.state.flags.ada_name_anchored?"暗房中的身影":npc.name;
+      const speaker=npc.id==="ada"&&!this.state.flags.ada_name_anchored?"暗房中的身影":npc.name.split("·")[0];
       this.ui.appendMessage(speaker,result.text || "对方没有改变决定。",false);
       if(result.puzzle)this.ui.openPuzzle(result.puzzle,this.state,()=>{
         if(result.puzzle==="photo")completePhotoDevelopment(this.state);
@@ -846,7 +848,18 @@ export class Game {
       .filter((action) => action.id === triggeredPlotAction);
     const adaNameUnknown = npc.id === 'ada' && !this.state.flags.ada_name_anchored;
     const adaDutyUnknown = npc.id === 'ada' && !this.state.flags.ada_duty_anchored;
+    // Only give the current speaker cues they have already witnessed.
+    // publicNpcProfile does not forward these UI-only bits to the model.
+    const {flags:f,evidence:e,photos,knowledge}=this.state;
     const safeNpc = {
+      localCues:({
+        ada:{name:f.ada_name_anchored,room:f.ada_residence_anchored,face:f.ada_face_anchored,duty:f.ada_duty_anchored},
+        dorothea:{ledger:e.ledger_gap,key:f.room7_key_verified},
+        arthur:{stopped:f.arthur_stops_clock},beatrice:{bell:f.beatrice_rings_seventh},
+        conrad:{square:f.light_route_chapel_square,studio:f.light_route_inn_studio},
+        elias:{photo:photos.unfinished_portrait,raised:f.counterweight_raised},
+        florence:{identity:f.ar_records_compared&&knowledge.ada_identity}
+      })[npc.id],
       id: adaDutyUnknown ? 'hidden_figure' : npc.id,
       name: adaNameUnknown ? '暗房中的潜影' : npc.name,
       role: adaNameUnknown
@@ -889,6 +902,7 @@ export class Game {
       recent_dialogue: safeDialogue,
     };
     try {
+      this.ui.setConversationProvider("");
       const result = await this.ai.talk(safeNpc, safeNpcState, safeWorld, message, "custom");
       if (session!==this.state||dialog!==this.dialog||this.currentConversationNpc!==npc.id)return;
       const inferredAction = triggeredPlotAction;
@@ -918,13 +932,7 @@ export class Game {
           safeWorld.recent_dialogue,
         ) || finalReply;
       }
-      this.ui.appendMessage(npc.id==="ada"&&!this.state.flags.ada_name_anchored?"暗房中的身影":npc.name, finalReply, false);
-      const providerText = appliedAction
-        ? `${result.provider} · 剧情动作已由本地规则验证并执行`
-        : result.provider === "local-rules"
-          ? "本地人物规则 · 不写入证据状态"
-          : `${result.provider} · 回复已通过动作白名单校验`;
-      this.ui.setConversationProvider(providerText);
+      this.ui.appendMessage(npc.id==="ada"&&!this.state.flags.ada_name_anchored?"暗房中的身影":npc.name.split("·")[0], finalReply, false);
       npcState.memories.unshift({
         text: appliedAction ? `本轮已经执行 ${resolvedAction}：${finalReply}` : result.memory,
         importance: 1,
@@ -941,8 +949,8 @@ export class Game {
       this.state.npcNotes[npc.id] = this.state.npcNotes[npc.id].slice(-16);
     } catch {
       if(session!==this.state||dialog!==this.dialog||this.currentConversationNpc!==npc.id)return;
-      this.ui.appendMessage(npc.id==="ada"&&!this.state.flags.ada_name_anchored?"暗房中的身影":npc.name, "我没听清。湖边的风会吞掉太长的话，你可以换一种更具体的问法。", false);
-      this.ui.setConversationProvider("本地人物规则 · 服务暂时不可用");
+      this.ui.appendMessage(npc.id==="ada"&&!this.state.flags.ada_name_anchored?"暗房中的身影":npc.name.split("·")[0], "抱歉，刚才那句没听清。", false);
+      this.ui.setConversationProvider("刚才没能接上，稍后可以再问一次。");
     } finally {
       if(session===this.state&&dialog===this.dialog){this.ui.setConversationPending(false);this.save(false);}
     }
@@ -970,7 +978,7 @@ export class Game {
 
   finishEnding(id) {
     this.state.endingId = id;
-    addJournal(this.state, "ending", id === "true" ? "七名见证人共同进入星期日，时间没有倒退，只是继续。" : "六人终止协议完成；星期日到来，艾达的共同记录被永久删除。");
+    addJournal(this.state, "ending", id === "true" ? "七个人都在码头。表走到了星期日六点零一分。" : "星期日，码头上只有六个人。没人记得艾达。");
     try {
     const endings = JSON.parse(localStorage.getItem("time-echo-endings") || "[]");
     endings.push({ id, stamp: new Date().toISOString(), loops: this.state.loopCount + 1 });
@@ -985,7 +993,7 @@ export class Game {
     if (!this.state||this.state.cinematic==="prologue") return false;
     try {
       localStorage.setItem(this.saveKey, JSON.stringify(this.state));
-      if (notify) { this.audio.play("save"); this.ui.notify("已保存当前循环。跨轮日志与已定影照片会保留；本轮实物仍会在白光后复位。 "); }
+      if (notify) { this.audio.play("save"); this.ui.notify("已保存。下次可以从这里接着走。"); }
       return true;
     } catch (error) {
       if (notify) this.ui.notify(`保存失败：${error.message}`);

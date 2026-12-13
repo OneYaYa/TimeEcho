@@ -3,6 +3,7 @@ import {hashString} from '../utils.js';
 import {box,line,oval,tree,wood,rug,exterior,cavern,glow} from './terrain.js';
 import {building} from './architecture.js';
 import {prop} from './props.js';
+import {actor} from './actors.js';
 
 const buildings={
   town:[['master_clock_tower',576,289,148,.12],['bakery',180,244,155,.29],['bookbinder',983,248,155,-.26]],
@@ -30,7 +31,7 @@ const insideProps={
   ],
   'inn-upstairs':[['bench',455,291,72,24],['table',575,277,46,23],['stairs',76,334,55,85],['plant',889,353],['plant',196,346]],
   'inn-lobby':[
-    ['fireplace',190,171,85,45],['innWindow',294,139,55],['innWindow',393,139,55],['board',530,167,80,55],['desk',530,230,96,40,.04],
+    ['fireplace',190,171,85,45],['innWindow',294,139,55],['innWindow',393,139,55],['desk',530,230,96,40,.04,'reception'],
     ['table',380,331,72,30,.18],['bench',380,292,64,18,.18],['bench',192,294,78,20,.2],
     ['shelf',687,197,60,31],['crate',663,270],['barrel',704,267],['stairs',698,375,58,112],
     ['lamp',255,198],['wallLamp',614,155],['plant',148,421],['plant',302,163],['plant',603,426]
@@ -64,7 +65,7 @@ const insideProps={
   ],
   'low-tide-cave':[['control',685,292,103],['board',523,187,92,43],['lamp',154,225]],
   'clock-basement':[
-    ['control',450,364,180],['lever',233,429,78],['knob',667,429,78],['gears',153,287,80],
+    ['control',450,364,180],['gears',153,287,80],
     ['gear',745,276,78],['gear',747,386,78],['column',225,235,30,77],['column',674,235,30,77],['stairs',450,511,55,66],
     ['wallLamp',190,160],['wallLamp',706,168]
   ],
@@ -138,6 +139,7 @@ function room(c,s,r){
   }
 }
 function arrangements(s,state,add,c){
+  if(s.id==='inn-lobby')add('keyRack',530,167,80,55,0,state.inventory.unnumbered_key?'returned':'');
   if(s.id==='inn-upstairs'){
     for(let i=0;i<6;i++){
       const x=154+i*116;
@@ -148,7 +150,16 @@ function arrangements(s,state,add,c){
   }
   if(s.id==='clock-cabin')add('stairs',669,381,46,87);
   if(s.id==='clock-basement'){
-    for(let i=-3;i<=3;i++)add('frame',450+i*65,192+i*i*6,50,61,0,i===3&&!state.flags.slot_seven_filled?'empty':'filled');
+    const filled=state.flags.slot_seven_filled;
+    add('lever',233,429,78,31,0,filled?'off':'');
+    add('knob',667,429,78,31,0,filled?'':'covered');
+    // Same order as the room plaques upstairs. A remembered portrait
+    // alone does not put a witness back on the wall.
+    const witnesses=['arthur','beatrice','conrad','dorothea','elias','florence',filled?'ada':'empty'];
+    witnesses.forEach((id,index)=>{
+      const i=index-3;
+      add('frame',450+i*65,192+i*i*6,50,61,0,id);
+    });
   }
   if(s.id==='photo-studio'&&!state.flags.counterweight_raised)add('gear',92,265,68,32,.12);
   for(const p of s.portals){
@@ -172,7 +183,15 @@ export function buildScene(s,state) {
     if(!meshes.has(key)){
       const m=new Mesh(angle,hashString(key));
       if(house)building(m,type);else prop(m,type,w,d,variant);
-      meshes.set(key,m.bake());
+      const baked=m.bake();
+      if(type==='frame'&&s.id==='clock-basement'&&variant!=='empty'){
+        const photo=baked.img.getContext('2d');
+        const u=-baked.left-13,v=-baked.top-36;
+        photo.imageSmoothingEnabled=false;
+        photo.drawImage(actor({id:variant}),15,1,35,44,u,v,26,33);
+        box(photo,u,v,26,33,'#bd86542b');
+      }
+      meshes.set(key,baked);
     }
     const bake=meshes.get(key);
     if(type==='innWindow')type='window';
@@ -185,10 +204,10 @@ export function buildScene(s,state) {
       for(let i=0;i<60;i++)box(c,ax-X(w*.45)+i,ay-14+i,X(w*.96),1,'#22204365');
     }
     things.push({...bake,x:ax,y:ay,order:['door','window','stairs'].includes(type)?-1:ay+Y(d*.38),type,house});
-    if(['fireplace','lamp','wallLamp','nightstand','window','clock'].includes(type)||house){
-      const h=house?(type==='master_clock_tower'?107:type==='lighthouse_watchtower'?175:36):({fireplace:7,lamp:72,wallLamp:47,nightstand:45,window:45,clock:40})[type];
-      lights.push({x:ax,y:ay-X(h),r:house?83:type==='window'?72:type==='fireplace'?86:44,type});
-    }
+    // Project the flame itself. The hearth is set into the front of the wall.
+    const height=({fireplace:29,lamp:74,wallLamp:49,nightstand:54,window:44})[type];
+    if(height)lights.push({x:ax,y:ay+(type==='fireplace'?Y(30):0)-X(height),
+      r:type==='window'?72:type==='fireplace'?86:44,type,owner:things.at(-1)});
   }
   if(out){
     for(const [type,x,y,w,a] of buildings[s.id])add(type,x,y,w,86,a,'',true);

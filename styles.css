@@ -96,7 +96,16 @@ h2{font-size:25px;margin:0 0 16px;color:#ffe0a1;letter-spacing:.05em}
 .speaker-row,.conversation-header{display:flex;align-items:center;gap:18px;padding-bottom:14px;border-bottom:1px solid #89718b}
 .speaker-row strong{display:block;font-size:20px;color:#ffe2a8}
 .speaker-row span,#conversation-state{font-size:14px;color:#cebfdf}
-.portrait{width:70px;height:80px;border:2px solid #c59275;background:#211836;box-shadow:0 0 0 3px #15112a}
+.portrait{
+  width:86px;aspect-ratio:1;flex:none;border:2px solid #e0ac73;
+  background:#211836 url('./art/runtime/residents.webp') no-repeat;background-size:311.94% 311.94%;
+  box-shadow:0 0 0 3px #15112a,0 0 0 4px #825462,0 7px 14px #0c0c2238
+}
+.journal-owner{display:flex;align-items:center;gap:18px;margin-bottom:20px}
+.journal-owner h2,.journal-owner p{margin:0}
+#mechanic{width:74px}
+.provider-note:empty{display:none}
+.message{overflow-wrap:anywhere}
 .dialogue-copy{margin:18px 0 23px;font-size:17px}
 .choice-stack{display:grid;gap:10px;margin-top:18px}
 .choice-stack button,.text-button,.conversation-form button,.puzzle-board button,.option button,.journal-tab{
@@ -125,7 +134,8 @@ h2{font-size:25px;margin:0 0 16px;color:#ffe0a1;letter-spacing:.05em}
 .repair-card span,.person-card span,.evidence-card span{display:block;color:#cabce0;font-size:15px}
 .repair-card i{border:2px solid #b1948a;width:16px;height:16px;transform:rotate(45deg);margin:0 7px}
 .repair-card.done i{background:var(--gold);border-color:#ffefb5}
-.person-card canvas{width:60px;height:63px}
+.person-card .portrait{width:72px}
+#people-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));column-gap:16px}
 .journal-entry time{flex:0 0 106px;margin:0}
 .journal-entry p{margin:0}
 .time-thread{display:grid;grid-template-columns:50px 1fr 50px;align-items:center;font:14px var(--mono);margin:20px 0}
@@ -133,6 +143,22 @@ h2{font-size:25px;margin:0 0 16px;color:#ffe0a1;letter-spacing:.05em}
 .next-clue{color:#ffdcac}
 .conversation-modal{width:min(780px,95vw);padding:25px}
 .conversation-header{padding-right:20px}
+@media(min-width:720px) and (min-height:470px){
+  .letter-modal,.conversation-modal{display:grid;width:min(820px,94vw);grid-template-columns:clamp(168px,23vw,208px) minmax(0,1fr);column-gap:32px;align-items:start}
+  .letter-modal{min-height:355px;grid-template-rows:auto 1fr auto}
+  .letter-modal>.eyebrow,.letter-modal>.dialogue-copy,.letter-modal>.choice-stack,.conversation-modal>:not(header){grid-column:2}
+  .letter-modal>.eyebrow{padding:0 0 10px;border-bottom:1px solid #79586d}
+  .speaker-row,.conversation-header{flex-direction:column;grid-area:1/1/4/2;text-align:center;border:none;padding:0}
+  .speaker-row .portrait,.conversation-header .portrait{width:100%}
+  .conversation-header{grid-row:1/5}
+  .conversation-modal{padding:31px 32px 23px;grid-template-rows:1fr auto auto auto}
+  .conversation-modal .conversation-history{margin:0 34px 0 0;min-height:118px;max-height:27vh}
+  .conversation-modal .message{max-width:100%;line-height:1.8}
+  .conversation-modal h2{font-size:21px}
+  .conversation-modal .eyebrow{letter-spacing:0;font-size:14px}
+  .letter-modal .dialogue-copy{font-size:18px;margin:4px 0 8px;line-height:1.95}
+  .letter-modal .choice-stack{margin-top:8px}
+}
 .conversation-header h2,.conversation-header p{margin:0}
 .conversation-history{margin:12px 0;max-height:26vh;overflow:auto;scrollbar-width:thin}
 .message{width:fit-content;max-width:89%;border-left:3px solid #e9af6e;background:#15132b91;padding:8px 12px;margin-bottom:8px}

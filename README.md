@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) | **English**
 
-TIME ECHO is a pixel-art time-loop mystery set in a lakeside town. This branch contains a playable browser edition and the original [Godot 4.6 project](godot/).
+TIME ECHO is a pixel-art time-loop mystery set in a lakeside town. This repository contains a playable browser edition and the original [Godot 4.6 project](godot/).
 
 ![Clockshadow Square, Room Eight, the inn and the harbor at night](docs/time-echo-gameplay.png)
 
@@ -18,6 +18,10 @@ No build or API key is required. For a static server with local dialogue, run `p
 
 The renderer projects 3D buildings, furniture and mechanisms into low-resolution pixel sprites using a depth buffer and stepped shading. Character sprites, occlusion, lighting, water and the clock hands update during play. The six-district map draws its connections from the existing public roads.
 
+![The mechanic and seven residents posed with the in-game sprites](docs/time-echo-characters.png)
+
+[actors.js](js/pixel/actors.js) projects articulated 3D clothing and limbs into four views and draws hair and faces on the pixel grid. Each frame is positioned by the boots so changes to the silhouette preserve the foot collider. Conversations and the journal share a nine-portrait atlas. The selected marker follows the same target as the E key, including when cycling with Tab. Disabling scene hints leaves physical items and the interaction prompt visible.
+
 ### Map sync and regression checks
 
 The web edition reads the same world and map JSON as Godot. After editing the canonical files in `godot/data`, run `node tools/sync-web.mjs` to refresh the two web copies and regenerate `data/geometry.json` from the art layouts. This command overwrites the three generated files.
@@ -27,7 +31,7 @@ python tests/test_content.py
 node tests/web-regression.mjs
 ```
 
-The web tests use Node 22.7+ and no packages. They check walkable routes, interaction ranges, NPC schedules, gates, five puzzle handlers, both endings, save restoration and loop resets. They use simulated button presses and jump between reachable interaction points. Test frame rate and input on a device separately.
+The web tests use Node 22.7+ and no packages. They check walkable routes, interaction ranges, NPC schedules, gates, five puzzle handlers, both endings, save restoration, loop resets, journal portraits, pickup markers and all seven offline conversations. They use simulated button presses and jump between reachable interaction points. Test frame rate and input on a device separately.
 
 ## Godot 4.6 Version
 

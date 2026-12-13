@@ -7,6 +7,7 @@
   <meta name="description" content="Time Echo — a hand-crafted pixel mystery about a lakeside town, seven witnesses, and a Sunday that never arrives.">
   <title>时间回响 · Time Echo</title>
   <link rel="preload" as="image" href="./art/runtime/lake-dawn.webp">
+  <link rel="preload" as="image" href="./art/runtime/residents.webp">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -43,7 +44,7 @@
       <p class="eyebrow">TIME ECHO</p><h2 id="settings-name">游戏设置</h2>
       <div class="option">音乐与音效<button id="audio-mode"></button></div>
       <div class="option">动态光影与粒子<button id="fx-mode"></button></div>
-      <div class="option">物件提示<button id="hint-mode"></button></div>
+      <div class="option">场景提示<button id="hint-mode"></button></div>
       <div class="option">镜头距离<button id="zoom-mode"></button></div>
       <div class="choice-stack">
         <button id="help-button">操作说明</button>
@@ -91,8 +92,8 @@
 
   <div id="prologue-modal" class="modal-layer hidden" role="dialog" aria-modal="true">
     <div class="letter-modal">
-      <p class="eyebrow">FRIDAY · 17:40 / CITY WORKSHOP</p>
-      <div class="speaker-row"><canvas id="employer" class="portrait" width="52" height="60"></canvas><div><strong>玛拉 · 工坊主管</strong><span>你的雇主</span></div></div>
+      <p class="eyebrow">星期五　17:40　·　城里的修表铺</p>
+      <div class="speaker-row"><div id="employer" class="portrait" aria-hidden="true"></div><div><strong>玛拉</strong><span>工坊主管</span></div></div>
       <div id="prologue-text" class="dialogue-copy"></div>
       <div id="prologue-actions" class="choice-stack"></div>
     </div>
@@ -101,15 +102,15 @@
   <div id="conversation-modal" class="modal-layer hidden" role="dialog" aria-modal="true" aria-labelledby="conversation-name">
     <div class="conversation-modal paper-panel">
       <header class="conversation-header">
-        <canvas id="conversation-portrait" class="portrait" width="58" height="66" aria-hidden="true"></canvas>
+        <div id="conversation-portrait" class="portrait" aria-hidden="true"></div>
         <div><p id="conversation-role" class="eyebrow"></p><h2 id="conversation-name"></h2><p id="conversation-state"></p></div>
         <button class="close-button" data-close="conversation-modal" aria-label="结束交谈">×</button>
       </header>
       <div id="conversation-history" class="conversation-history" aria-live="polite"></div>
       <div id="conversation-actions" class="choice-stack choice-stack--compact"></div>
       <form id="conversation-form" class="conversation-form">
-        <input id="conversation-input" maxlength="260" autocomplete="off" placeholder="也可以用自己的话问……">
-        <button type="submit">交谈</button>
+        <input id="conversation-input" maxlength="260" autocomplete="off" placeholder="还想问点什么？">
+        <button type="submit">发送</button>
       </form>
       <p id="conversation-provider" class="provider-note"></p>
     </div>
@@ -121,7 +122,7 @@
       <h2 id="inspect-title"></h2>
       <p id="inspect-text"></p>
       <div id="inspect-extra"></div>
-      <button class="text-button" data-close="inspect-modal">收起记录</button>
+      <button class="text-button" data-close="inspect-modal">收起</button>
     </div>
   </div>
 
@@ -138,7 +139,7 @@
 
   <div id="journal-modal" class="modal-layer hidden" role="dialog" aria-modal="true">
     <div class="journal-modal paper-panel">
-      <header><div><p class="eyebrow">PERSISTENT FIELD JOURNAL</p><h2>维修工的循环日志</h2></div><button class="close-button" data-close="journal-modal">×</button></header>
+      <header class="journal-owner"><div id="mechanic" class="portrait" aria-hidden="true"></div><div><p class="eyebrow">TIME ECHO　/　湖镇</p><h2>维修手记</h2></div><button class="close-button" data-close="journal-modal">×</button></header>
             <div class="field-journal">
         <div class="journal-tabs">
           <button class="journal-tab active" data-tab="orders">委托</button>
@@ -148,7 +149,7 @@
           <button class="journal-tab" data-tab="log">记录</button>
         </div>
         <section id="tab-orders" class="journal-pane active">
-          <p class="pencil-note">THREE CLOCKS / ONE MORNING</p>
+          <p class="pencil-note">星期六的活儿</p>
           <div id="repair-list" class="repair-list"></div>
           <div class="time-thread"><span>06:00</span><i id="time-thread-fill"></i><span>06:00</span></div>
           <p id="next-clue" class="next-clue"></p>
@@ -161,11 +162,11 @@
           <p id="route-note"></p>
         </section>
         <section id="tab-evidence" class="journal-pane">
-          <p class="pencil-note">只记录你亲眼检查过的东西。</p>
+          <p class="pencil-note">浅色墨迹是上次记下的，今天还得再找一遍。</p>
           <div id="evidence-list" class="evidence-list"></div>
         </section>
         <section id="tab-people" class="journal-pane">
-          <p class="pencil-note">他们只会承认本轮能共同核验的事实。</p>
+          <p class="pencil-note">找不到人时，先去他们常待的地方看看。</p>
           <div id="people-list" class="people-list"></div>
         </section>
         <section id="tab-log" class="journal-pane"><div id="journal-full"></div></section>
@@ -175,16 +176,16 @@
 
   <div id="help-modal" class="modal-layer hidden" role="dialog" aria-modal="true">
     <div class="inspect-card paper-panel">
-      <p class="eyebrow">CONTROLS</p><h2>别和钟赛跑，先学会读它</h2>
+      <p class="eyebrow">CONTROLS</p><h2>操作说明</h2>
       <p><kbd>WASD / 方向键</kbd> 移动，<kbd>Shift</kbd> 疾跑，<kbd>E</kbd> 与人、物件或道路互动，<kbd>J</kbd> 打开完整日志，<kbd>M</kbd> 查看湖镇地图。多个目标靠近时，用 <kbd>Tab</kbd> 切换目标。按 <kbd>Esc</kbd> 关闭窗口或打开设置。触屏可拖动左侧摇杆，推到底疾跑。</p>
-      <p>一轮现实时间约 12 分钟。自由对话时世界以四分之一速度继续；退潮洞穴和隐藏暗房里时间完全停止。</p>
-      <p>说出正确名词不会自动解锁真相。NPC 只会根据本轮已经共同看见的证据采取行动。</p>
+      <p>从清晨六点到第二天六点，约需 12 分钟。交谈时，钟走得慢四倍。退潮洞穴和第二暗房里的钟是停的。</p>
+      <p>手记能带到下个星期六。要请人帮忙，记得把今天找到的东西带给对方看。</p>
       <button class="text-button" data-close="help-modal">明白了</button>
     </div>
   </div>
 
   <div id="archive-modal" class="modal-layer hidden" role="dialog" aria-modal="true">
-    <div class="journal-modal paper-panel"><header><div><p class="eyebrow">LOOP ARCHIVE</p><h2>已经留下的清晨</h2></div><button class="close-button" data-close="archive-modal">×</button></header><div id="archive-content" class="journal-full"></div></div>
+    <div class="journal-modal paper-panel"><header><div><p class="eyebrow">LOOP ARCHIVE</p><h2>循环档案</h2></div><button class="close-button" data-close="archive-modal">×</button></header><div id="archive-content" class="journal-full"></div></div>
   </div>
 
   <div id="reset-cinematic" class="reset-cinematic hidden" aria-live="assertive">

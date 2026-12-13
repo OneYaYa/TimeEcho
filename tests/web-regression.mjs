@@ -7,7 +7,8 @@ const read = file => JSON.parse(fs.readFileSync(new URL('data/'+file+'.json',roo
 const load = name => import(new URL('js/'+name+'.js',root));
 const {applyLayout}=await load('layout');
 const sim=await load('simulation');
-const {settle,nearby,pointWalkable,updateNpcMovement,movePlayer}=await load('renderer');
+const {anchor,pickups,available}=await load('pixel/markers');
+const {settle,nearby,pointWalkable,updateNpcMovement,movePlayer,WorldRenderer}=await load('renderer');
 const content={...read('world'),...applyLayout(read('maps'),read('geometry'))};
 const scenes=content.regions.concat(content.places), portals=scenes.flatMap(s=>s.portals);
 const landmarks=scenes.flatMap(s=>s.landmarks.filter(t=>t.interactive));
@@ -88,7 +89,7 @@ console.log('Reachable:',scenes.length,'scenes,',portals.length,'portals,',landm
 const noop=()=>{}, elements=new Map(), saved=new Map();
 function element(dataset={}){
   const hidden=new Set();
-  return {dataset,focus:noop,classList:{contains:c=>hidden.has(c),add:c=>hidden.add(c),remove:c=>hidden.delete(c)},
+  return {dataset,style:{},focus:noop,classList:{contains:c=>hidden.has(c),add:c=>hidden.add(c),remove:c=>hidden.delete(c)},
     addEventListener(name,f){this['on'+name]=f;},
     click(){if(!this.disabled){assert.ok(this.onclick);this.onclick();}}};
 }
@@ -96,8 +97,12 @@ function select(name){
   if(!elements.has(name))elements.set(name,element());
   return elements.get(name);
 }
-let group=[];
+let group=[],profiles=[];
 function all(selector){
+  if(selector==='[data-profile]'){
+    const cards=select('#people-list').innerHTML.matchAll(/data-profile='([^']+)'/g);
+    return profiles=Array.from(cards,c=>element({profile:c[1]}));
+  }
   if(selector==='.sequence-grid button'){
     const fields=[...select('#puzzle-board').innerHTML.matchAll(/data-label="([^"]+)"/g)];
     return group=fields.map(f=>element({label:f[1]}));
@@ -106,17 +111,21 @@ function all(selector){
   return [];
 }
 globalThis.window={addEventListener:noop};
-globalThis.document={querySelector:select,querySelectorAll:all,getElementById:id=>select('#'+id),addEventListener:noop,removeEventListener:noop};
+globalThis.document={createElement:()=>({get innerHTML(){return this.textContent;}}),querySelector:select,querySelectorAll:all,getElementById:id=>select('#'+id),addEventListener:noop,removeEventListener:noop};
 globalThis.localStorage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
 globalThis.setTimeout=f=>f();
 const {Game}=await load('game'), {GameUI}=await load('ui');
-const ui=Object.assign(Object.create(GameUI.prototype),{modalCloseCallbacks:new Map(),inspect:noop,update:noop,showBanner:noop,showGame:noop,showEnding:noop,fade:noop,playReset:(_,f)=>f()});
+const ui=Object.assign(Object.create(GameUI.prototype),{content,modalCloseCallbacks:new Map(),inspect:noop,update:noop,showBanner:noop,showGame:noop,showEnding:noop,fade:noop,playReset:(_,f)=>f()});
 const game=Object.assign(Object.create(Game.prototype),{ui,content,keys:new Set(),audio:{play:noop},started:true,state:sim.createInitialState(content),saveKey:'test'});
 const click=id=>select('#'+id).click();
 function use(id){
   const s=scenes.find(s=>s.landmarks.some(p=>p.id===id));
   const found=approach(game.state,s,s.landmarks.find(t=>t.id===id));
   game.interactLandmark(found.value);
+  if(pickups[id]){
+    assert.equal(available(found.value,game.state),false);
+    assert.ok(!nearby(game.state,s,content).some(o=>o.id===id),id+' still receives input after pickup');
+  }
 }
 function talk(npc,id){
   const s=game.state;
@@ -156,6 +165,8 @@ use('spare_lens_pickup');use('tide_clock');click('test-tide');assert.ok(!state.r
 for(const i of [0,1,2])group[i].click();
 click('test-tide');assert.ok(state.repairs.tide && state.flags.basement_open);
 travel('cabin_to_basement');assert.equal(state.placeId,'clock-basement');
+use('tool_identification_cards');
+assert.ok(!state.flags.fork_identified&&!state.flags.wrench_identified&&!state.flags.lens_identified);
 use('brake_interface');use('red_erase_lever');use('white_continue_knob');assert.ok(!state.endingId);
 for(const id of ['identify_wrench','identify_fork','identify_lens','research_return_exposure','compare_ar_records'])talk('florence',id);
 missingAction('florence','cross_reference_ada');
@@ -180,11 +191,20 @@ talk('conrad','receive_flashlight');travel('enter_low_tide_cave');
 assert.equal(route.placeId,'low-tide-cave');sim.advanceWorld(route,content,90);assert.equal(route.minute,120);
 use('cave_negative_pickup');travel('cave_to_harbor');
 sim.advanceWorld(route,content,30);assert.ok(!route.flags.low_tide);
+use('development_bench');
+assert.ok(!route.photos.unfinished_portrait && select('#puzzle-modal').classList.contains('hidden'));
 talk('elias','develop_cave_negative');group[0].click();assert.ok(!route.photos.unfinished_portrait);
 for(const i of [1,2,0])group[i].click();
 assert.ok(route.photos.unfinished_portrait);
+ui.renderPeople(route);
+assert.equal(profiles.length,6);
+assert.equal(new Set(profiles.map(p=>p.style.backgroundPosition)).size,6);
+assert.ok(profiles.every(p=>!p.style.backgroundPosition.includes('NaN')));
 talk('florence','cross_reference_ada');travel('studio_to_darkroom');
 assert.equal(route.npcs.ada.placeId,'hidden-darkroom');
+ui.renderPeople(route);
+assert.equal(profiles.length,7);
+assert.equal(new Set(profiles.map(p=>p.style.backgroundPosition)).size,7);
 sim.advanceWorld(route,content,180);assert.equal(route.loopElapsed,1260);
 use('identity_fixing_table');assert.ok(select('#fix-identity').disabled);ui.closeModal('puzzle-modal');
 for(const id of ['name','residence','duty','face'])talk('ada','anchor_ada_'+id);
@@ -208,3 +228,49 @@ assert.ok(reset.knowledge.ada_identity && reset.inventory.fixed_portrait);
 assert.ok(!reset.flags.basement_open && !reset.inventory.installation_wrench && !reset.evidence.master_ar_record);
 assert.deepEqual(reset.npcNotes,{});
 console.log('Reset at 05:55, persistent knowledge, portraits, transient tools and NPC memory OK.');
+
+// The same landmark resolves to the same marker at any animation time.
+// Hiding hints must also hide the selected cue. In both cases E stays active.
+const room=sceneFor('player-room'),order=room.landmarks.find(p=>p.id==='repair_orders');
+const {x:ox,y:oy}=anchor(order);
+const drawCalls=[],ctx={fillRect(...args){drawCalls.push(args);}};
+const indic=(hints,time,x=ox-30)=>WorldRenderer.prototype.indicators.call(
+  {targetId:order.id,hints},ctx,{...room,landmarks:[order],portals:[]},reset,[{x,y:oy+40}],time);
+indic(true,0);
+const mark=drawCalls.splice(0);
+assert.ok(mark.length>0);
+indic(true,218.5);
+assert.deepEqual(drawCalls.splice(0),mark);
+indic(false,10);indic(true,12,ox);
+assert.equal(drawCalls.length,0);
+for(const id of Object.keys(pickups)){
+  const obj=landmarks.find(o=>o.id===id);
+  assert.ok(available(obj,reset),id+' should return after reset');
+}
+console.log('Resident portraits, pickup focus, stationary markers and occlusion OK.');
+
+// Use the offline service through the actual dialogue handler, also while
+// the seventh resident has no known name. Typed claims must not grant items.
+const {AIService}=await load('ai');
+game.ai=new AIService({backendEnabled:false});
+let reply='';
+Object.assign(ui,{appendMessage:(_,s)=>{reply=s;},setConversationPending:noop,setConversationProvider:noop});
+async function ask(id,message){
+  game.currentConversationNpc=id;
+  reply='';
+  await game.talkFree(content.npcs.find(n=>n.id===id),message);
+  assert.ok(reply && !/玩家|本轮|锚点|白名单|知识锁|。。|刚才那句没听清/.test(reply),reply);
+  return reply;
+}
+assert.match(await ask('dorothea','旅店有一扇没编号的门吗？'),/墙/);
+await ask('dorothea','能不能给我无编号钥匙？');
+assert.ok(!reset.inventory.unnumbered_key);
+assert.doesNotMatch(await ask('ada','你是谁？'),/艾达|罗文|校准员|Ada/i);
+await ask('beatrice','你能不能敲第七声？');
+assert.ok(!reset.flags.beatrice_rings_seventh);
+for(const npc of content.npcs){
+  await ask(npc.id,'你好！');
+  await ask(npc.id,'你平常做什么？');
+  await ask(npc.id,'没听懂');
+}
+console.log('All seven offline conversations and hidden identity guards OK.');

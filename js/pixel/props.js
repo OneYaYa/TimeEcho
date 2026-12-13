@@ -121,7 +121,7 @@ function frame(m,w,h,portrait){
   m.panel(0,4,3,w-5,h-6,gold);m.panel(0,5,5,w-9,h-10,0x734451);
   if(portrait) {
     m.panel(0,6,8,w-14,h-16,0x493855);
-    if(portrait!=='empty'){
+    if(portrait==='filled'){
       m.disc(0,7,h*.6,w*.18,0xd6a27b,10,1.25);
       m.panel(0,7,9,w*.55,h*.32,0x967379);
     }
@@ -218,9 +218,13 @@ export function prop(m,type,w=44,d=30,variant=''){
       const h=type==='bench'?18:32;
       table(m,w,d,h);
       if(type==='desk'||type==='lab'){
-        papers(m,-w*.2,0,h+2);
-        if(type==='lab')bottles(m,0,-6,h+1,3);
-        else book(m,w*.24,0,h+2);
+        if(variant==='reception'){
+          book(m,-w*.2,0,h+2,0x82514c);
+        }else{
+          papers(m,-w*.2,0,h+2);
+          if(type==='lab')bottles(m,0,-6,h+1,3);
+          else book(m,w*.24,0,h+2);
+        }
       }
       if(type==='nightstand')light(m,0,0,32,10);
       if(type==='bench'){
@@ -247,6 +251,19 @@ export function prop(m,type,w=44,d=30,variant=''){
       m.lathe(0,0,0,15,18,20,timber);m.lathe(0,0,20,18,15,19,planks);
       for(const z of [4,27,37])m.lathe(0,0,z,18,18,4,navy);
       m.lathe(0,0,41,14,14,1,planks);
+      break;
+    case 'keyRack':
+      m.box(0,0,0,w,7,d,dark);
+      m.panel(0,4,3,w-5,d-6,brass);m.panel(0,5,5,w-9,d-10,0x562f42);
+      for(let j=-2;j<=2;j++){
+        const x=j*13;
+        m.panel(x,6,d-16,8,5,j===0?navy:cream);
+        m.disc(x,8,d-22,2,gold);
+        if(j===0&&variant==='returned')continue;
+        const metal=j===0?0xb8e3ed:0xffbb58;
+        m.disc(x,9,d-26,4,metal);m.disc(x,10,d-26,2,dark);
+        m.panel(x,9,d-42,2.5,13,metal);m.panel(x+2,9,d-41,5,3,metal);
+      }
       break;
     case 'frame':case 'board':frame(m,w,d,type==='frame'?(variant||'filled'):false);break;
     case 'control':case 'gears':case 'bells':consolePanel(m,w,type==='gears'?86:65,type);break;
@@ -278,8 +295,13 @@ export function prop(m,type,w=44,d=30,variant=''){
     case 'lever':case 'knob':
       m.box(0,0,0,71,38,34,navy);m.box(0,0,34,78,46,5,copper);
       m.lathe(0,0,40,20,14,9,dark);
+      if(variant==='covered'){
+        m.lathe(0,0,49,14,14,1,navy);
+        m.lathe(0,0,50,10,10,1,0x736074);
+        break;
+      }
       m.lathe(0,0,48,5,5,18,gold);
-      m.lathe(0,0,64,12,10,12,type==='lever'?0xef343d:0xece9c9);break;
+      m.lathe(0,0,64,12,10,12,type==='lever'?(variant==='off'?0x873346:0xef343d):0xece9c9);break;
     case 'plant':
       m.lathe(0,0,0,11,15,22,timber);m.lathe(0,0,17,17,17,6,planks);
       for(let i=0;i<13;i++){
