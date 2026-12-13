@@ -70,7 +70,11 @@ export function createInitialState(content, persistent = null) {
 export function normalizeLoadedState(raw, content) {
   if (!raw || typeof raw !== "object") return createInitialState(content);
   const state = createInitialState(content, raw);
+  const fresh=state.npcs;
   Object.assign(state, raw);
+  state.conversationOpen=false;
+  state.cinematic=null;
+  state.npcNotes=Object.fromEntries(Object.entries(raw.npcNotes||{}).map(([id,notes])=>[id,notes.filter(n=>n.loop===state.loopCount+1)]));
   state.player = { x: 384, y: 370, facing: "down", present: true, ...(raw.player || {}) };
   state.flags = { ...(raw.flags || {}) };
   state.repairs = { master: false, chapel: false, tide: false, ...(raw.repairs || {}) };
@@ -78,7 +82,7 @@ export function normalizeLoadedState(raw, content) {
   state.evidence = { ...(raw.evidence || {}) };
   state.knowledge = { ...(raw.knowledge || {}) };
   state.photos = { ...(raw.photos || {}) };
-  state.npcs = { ...state.npcs, ...(raw.npcs || {}) };
+  state.npcs = { ...fresh, ...(raw.npcs || {}) };
   syncClock(state);
   syncWorldFlags(state);
   syncNpcSchedules(state, content);
@@ -185,18 +189,12 @@ export function resetLoop(state, content) {
     knowledge: state.knowledge,
     photos: state.photos,
     journal: state.journal.filter((entry) => entry.persistent !== false),
-    npcNotes: state.npcNotes,
+    npcNotes: {},
   };
   return createInitialState(content, persistent);
 }
 
 function moveNpc(state, npcId, placeId, x, y, facing = "down") {
-  if (npcId === 'ada' && placeId === 'erased-space' && state.flags.hidden_darkroom_open) {
-    placeId = 'hidden-darkroom';
-    x = 560;
-    y = 280;
-    facing = 'left';
-  }
   const npc = state.npcs[npcId];
   if (!npc) return;
   const changedPlace = npc.placeId !== placeId;
@@ -216,12 +214,14 @@ export function syncNpcSchedules(state) {
   const wander = Math.floor(t / 35) % 2 ? 22 : -18;
   // Everyone has a credible workplace and a small late-night routine. They never wait in a generic outdoor pen.
   moveNpc(state, "dorothea", t < 16 * 60 ? "inn-lobby" : "inn-upstairs", t < 16 * 60 ? 430 + wander : 470, t < 16 * 60 ? 275 : 335);
-  moveNpc(state, "arthur", t < 17 * 60 ? "clock-cabin" : "inn-upstairs", t < 17 * 60 ? 385 + wander : 130, t < 17 * 60 ? 300 : 335);
-  moveNpc(state, "beatrice", t < 17 * 60 + 30 ? "chapel-interior" : "inn-upstairs", t < 17 * 60 + 30 ? 545 : 240, t < 17 * 60 + 30 ? 320 + wander * .5 : 335);
+  if(state.flags.arthur_stops_clock)moveNpc(state,"arthur","clock-basement",310,326);
+  else moveNpc(state, "arthur", t < 17 * 60 ? "clock-cabin" : "inn-upstairs", t < 17 * 60 ? 385 + wander : 130, t < 17 * 60 ? 300 : 335);
+  if(state.flags.beatrice_rings_seventh)moveNpc(state,"beatrice","chapel-belfry",548,368);
+  else moveNpc(state, "beatrice", t < 17 * 60 + 30 ? "chapel-interior" : "inn-upstairs", t < 17 * 60 + 30 ? 545 : 240, t < 17 * 60 + 30 ? 320 + wander * .5 : 335);
   moveNpc(state, "conrad", t < 19 * 60 ? "harbor" : "harbor-control", t < 19 * 60 ? 770 + wander * 2 : 560, t < 19 * 60 ? 465 : 315);
   moveNpc(state, "elias", t < 18 * 60 ? "photo-studio" : "inn-upstairs", t < 18 * 60 ? 430 + wander : 590, t < 18 * 60 ? 315 : 335);
   moveNpc(state, "florence", t < 18 * 60 ? "archive-room" : "inn-upstairs", t < 18 * 60 ? 430 + wander : 700, t < 18 * 60 ? 270 : 335);
-  if (state.flags.slot_seven_filled && state.placeId === "hidden-darkroom") moveNpc(state, "ada", "hidden-darkroom", 560, 280);
+  if ((state.flags.hidden_darkroom_open || state.flags.slot_seven_filled) && state.placeId === "hidden-darkroom") moveNpc(state, "ada", "hidden-darkroom", 560, 280);
   else if (state.npcs.ada) state.npcs.ada.placeId = "erased-space";
 }
 
@@ -304,7 +304,7 @@ export function getNpcActions(npcId, state) {
     actions.push({ id: 'ask_ada_truth', label: '问她镇子为什么需要第七位见证人' });
     return actions;
   }
-  const actions = [{ id: "ask_work", label: "问他今天在做什么" }];
+  const actions = [{ id: "ask_work", label: "询问今天的工作"  }];
   if (npcId === "dorothea") {
     actions.push({ id: "ask_rooms", label: "问登记簿为什么跳过七号房" });
     if (hasItem(state, "room7_tag") && state.evidence.ledger_gap && !hasItem(state, "unnumbered_key")) actions.push({ id: "exchange_room7_key", label: "把七号房钥匙牌放在柜台上" });
@@ -411,6 +411,7 @@ export function applyNpcAction(npcId, actionId, state) {
     response.text = "记录写的是“A.R.：七次连续击发确认终止”。它能证明七声是机械终止信号；A.R. 是谁、七路接口对应什么，这份记录本身不能确认。";
   } else if (npcId === "arthur" && actionId === "commit_stop_clock" && state.repairs.master && state.evidence.brake_interface && state.flags.wrench_identified && hasItem(state, "installation_wrench")) {
     state.flags.arthur_stops_clock = true;
+    state.flags.clock_stop_minute=state.minute;
     state.flags.counterweight_raised = true;
     addJournal(state, "commitment", "阿瑟确认紧急制动接口并亲手停下主钟；西侧配重随之升起。");
     response.text = "接口、档案型号和扳手都对得上。它会断开主擒纵，不是锁死主轮；安全操作由我负责。到时候由我停钟。西侧配重现在会保持升起。";
@@ -519,10 +520,4 @@ export function describeMissingIdentityAnchors(state) {
     [state.flags.ada_duty_anchored, '职责：让 Ada 核验中央校准员与第七见证职责'],
     [state.flags.ada_face_anchored, '面孔：让 Ada 亲自认领显影底片中的面孔'],
   ].filter(([ok]) => !ok).map(([, label]) => label);
-  const anchors = [
-    [state.knowledge.ada_identity && state.evidence.master_ar_record && state.evidence.chapel_ar_log, "姓名与职责：两份本轮 A.R. 记录 + 档案交叉核验"],
-    [state.knowledge.ada_residence_anchor && hasItem(state, "unnumbered_key"), "住处：七号钥匙牌 + 登记簿缺失行 + 无编号钥匙"],
-    [state.knowledge.portrait_face_anchor && hasItem(state, "unfinished_portrait"), "面孔：洞穴底片的三步显影肖像"],
-  ];
-  return anchors.filter(([ok]) => !ok).map(([, label]) => label);
 }
